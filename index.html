@@ -3,1123 +3,988 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Flounder Search — Lorcana Card Search &amp; Deck Builder</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,800&display=swap" rel="stylesheet">
+<title>Flounder Search</title>
 <style>
-  :root{
-    --deep:#07142b; --deep2:#0c2244; --panel:rgba(18,42,78,.72); --panel2:rgba(28,60,104,.66);
-    --border:rgba(120,190,255,.20); --border2:rgba(120,190,255,.38);
-    --text:#eaf4ff; --muted:#8fb3d9; --gold:#ffcf5c; --aqua:#48d5ff; --coral:#ff8a6b;
-    --amber:#f5a623; --amethyst:#b06fe6; --emerald:#2fd47f; --ruby:#ff6b6b; --sapphire:#4aa3e0; --steel:#a9b6c2;
-    --good:#2fd47f; --bad:#ff6b6b;
-  }
-  *{box-sizing:border-box;}
-  html,body{margin:0; padding:0;}
-  body{
-    background:
-      radial-gradient(1200px 700px at 12% -10%, rgba(72,213,255,.16), transparent 60%),
-      radial-gradient(900px 600px at 92% 0%, rgba(176,111,230,.14), transparent 60%),
-      linear-gradient(180deg, #07142b 0%, #050d1c 55%, #040a16 100%),
-      #050d1c;
-    background-attachment:fixed;
-    color:var(--text); min-height:100vh;
-    font-family:"Outfit", system-ui, -apple-system, sans-serif;
-    -webkit-font-smoothing:antialiased;
-  }
-  /* soft drifting bubbles for a little underwater life */
-  .bubbles{position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden;}
-  .bubbles i{position:absolute; bottom:-60px; border-radius:50%; background:radial-gradient(circle at 30% 30%, rgba(255,255,255,.28), rgba(72,213,255,.06) 60%, transparent 70%); animation:rise linear infinite;}
-  @keyframes rise{ to{ transform:translateY(-115vh) translateX(var(--dx,0px)); opacity:0; } }
-  @media (prefers-reduced-motion: reduce){ .bubbles{display:none;} *{animation:none !important;} }
+:root{
+  --bg:#0b1220; --bg2:#0e1728; --panel:#131e33; --panel2:#1a2942; --line:#24365a; --line2:#33507f;
+  --tx:#e8eefc; --mut:#8ba0c4; --dim:#61789e;
+  --acc:#4cc8f5; --acc2:#2a9fd0; --gold:#f6c453; --good:#3ddc97; --bad:#ff6b6b;
+  --amber:#f0a832; --amethyst:#a86fd8; --emerald:#35c97a; --ruby:#f0625f; --sapphire:#4a9fe0; --steel:#9fb0c4;
+  --r:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--tx); min-height:100vh; font-size:15px; line-height:1.45;
+  font-family:"Outfit",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:none}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:9px}
+::-webkit-scrollbar-track{background:transparent}
 
-  a{color:var(--gold);}
-  button, select, input{font-family:inherit;}
-  main, header.app, nav.tabs{position:relative; z-index:1;}
+/* ---------- header ---------- */
+.hdr{display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--bg2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:60;flex-wrap:wrap}
+.logo{display:flex;align-items:baseline;gap:9px;min-width:0}
+.logo .f{font-size:1.35rem;line-height:1}
+.logo b{font-size:1.16rem;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.logo span{font-size:.72rem;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:820px){.logo span{display:none}}
+.hdr .sp{flex:1}
+.fmtsel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:.8rem}
+.status{font-size:.72rem;color:var(--dim);white-space:nowrap}
+@media(max-width:600px){.status{display:none}}
 
-  header.app{
-    padding:16px 22px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;
-    background:linear-gradient(180deg, rgba(9,26,52,.92), rgba(9,26,52,.62));
-    border-bottom:1px solid var(--border); backdrop-filter:blur(14px);
-    position:sticky; top:0; z-index:50;
-  }
-  .brand{display:flex; align-items:center; gap:12px;}
-  .brand .fish{font-size:1.9rem; filter:drop-shadow(0 3px 10px rgba(72,213,255,.5)); animation:bob 3.6s ease-in-out infinite;}
-  @keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg);}50%{transform:translateY(-5px) rotate(4deg);}}
-  .brand h1{
-    font-family:"Fraunces",serif; font-size:1.5rem; margin:0; letter-spacing:-.01em;
-    background:linear-gradient(92deg, var(--gold), #ffe9a8 40%, var(--aqua));
-    -webkit-background-clip:text; background-clip:text; color:transparent;
-  }
-  .brand .sub{display:block; font-family:"Outfit",sans-serif; font-size:.68rem; font-weight:400; color:var(--muted); letter-spacing:.02em; -webkit-text-fill-color:var(--muted);}
-  .status-line{font-size:.76rem; color:var(--muted); display:flex; align-items:center; gap:10px;}
-  .loadbar{height:5px; width:170px; background:rgba(255,255,255,.09); border-radius:99px; overflow:hidden;}
-  .loadbar .fill{height:100%; width:0%; border-radius:99px; background:linear-gradient(90deg,var(--aqua),var(--gold)); transition:width .25s;}
+/* ---------- hero ---------- */
+.hero{display:flex;justify-content:center;padding:16px 16px 6px}
+.fbtn{position:relative;display:inline-flex;align-items:center;gap:12px;padding:13px 34px;border-radius:999px;
+  font-size:1.14rem;font-weight:700;color:#07243a;
+  background:linear-gradient(135deg,#ffe6a3,var(--gold) 45%,#7fe0ff 100%);
+  box-shadow:0 8px 26px -10px rgba(246,196,83,.65),inset 0 0 0 1px rgba(255,255,255,.4);
+  transition:transform .15s,box-shadow .2s;overflow:hidden}
+.fbtn:hover{transform:translateY(-2px);box-shadow:0 14px 34px -10px rgba(246,196,83,.8),inset 0 0 0 1px rgba(255,255,255,.6)}
+.fbtn:active{transform:none}
+.fbtn .fi{font-size:1.35rem}
+.fbtn.on{outline:2px solid var(--gold);outline-offset:3px}
+/* tight spotlight sweep — small diameter */
+.fbtn::after{content:"";position:absolute;top:50%;left:50%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;
+  background:conic-gradient(from 0deg,transparent 0 62%,rgba(255,255,255,.75) 78%,transparent 88%);opacity:0;pointer-events:none}
+.fbtn:hover::after{opacity:.5;animation:sp 2.2s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-  .btn{
-    background:var(--panel2); border:1px solid var(--border); color:var(--text);
-    padding:7px 13px; border-radius:10px; cursor:pointer; font-size:.82rem; font-weight:500;
-    transition:background .16s, border-color .16s, transform .1s;
-  }
-  .btn:hover{background:rgba(45,90,150,.8); border-color:var(--border2); transform:translateY(-1px);}
-  .btn:active{transform:translateY(0);}
-  .btn.small{padding:4px 10px; font-size:.72rem; border-radius:8px;}
-  .btn.primary{background:linear-gradient(135deg,var(--aqua),#2f9bd6); border-color:transparent; color:#04223a; font-weight:700;}
-  .btn.ghostbad{border-color:rgba(255,107,107,.4); color:#ffb3b3;}
+/* ---------- search ---------- */
+.searchwrap{padding:8px 16px 0;max-width:1780px;margin:0 auto}
+.sfield{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);
+  border-radius:12px;padding:7px 8px;transition:border-color .15s}
+.sfield:focus-within{border-color:var(--acc)}
+.sfield input{flex:1;min-width:150px;background:none;border:none;outline:none;padding:5px 6px;font-size:.92rem}
+.sfield input::placeholder{color:var(--dim)}
+.pill{display:inline-flex;align-items:center;gap:5px;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:7px;padding:3px 6px 3px 9px;font-size:.76rem;white-space:nowrap;max-width:230px}
+.pill .pt{overflow:hidden;text-overflow:ellipsis}
+.pill .x{border-radius:4px;padding:0 4px;color:var(--mut);font-size:.9rem;line-height:1.1}
+.pill .x:hover{background:var(--bad);color:#fff}
+.pill.ink{border-color:currentColor}
+.sbtn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-size:.78rem;white-space:nowrap}
+.sbtn:hover{border-color:var(--acc);background:#22375a}
+.sbtn.warn:hover{border-color:var(--bad);color:#ffb0b0}
+.srow{display:flex;gap:7px;margin-top:7px;flex-wrap:wrap;align-items:center}
+.hintline{font-size:.7rem;color:var(--dim);margin-top:6px}
+.hintline code{background:#0a1424;border:1px solid var(--line);padding:0 4px;border-radius:4px;color:#a8d8f0}
 
-  nav.tabs{display:flex; gap:4px; padding:12px 22px 0; border-bottom:1px solid var(--border); flex-wrap:wrap;}
-  nav.tabs button{background:none; border:none; color:var(--muted); padding:11px 16px; cursor:pointer; font-size:.9rem; font-weight:500; border-bottom:3px solid transparent; margin-bottom:-1px; border-radius:8px 8px 0 0; transition:color .15s, background .15s;}
-  nav.tabs button:hover{color:var(--text); background:rgba(255,255,255,.04);}
-  nav.tabs button.active{color:var(--gold); border-bottom-color:var(--gold); font-weight:700;}
+/* ---------- ability chip grid: 3 balanced columns ---------- */
+.chipgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+@media(max-width:1000px){.chipgrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.chipgrid{grid-template-columns:1fr}}
+.chip{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--panel);border:1px solid var(--line);
+  border-radius:8px;padding:7px 10px;font-size:.79rem;color:var(--mut);text-align:left;transition:all .13s;width:100%}
+.chip:hover{border-color:var(--line2);color:var(--tx)}
+.chip .n{font-size:.68rem;color:var(--dim);font-variant-numeric:tabular-nums}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#052235;font-weight:600}
+.chip.on .n{color:#08344d}
 
-  main{padding:20px 22px 70px; max-width:1720px; margin:0 auto;}
-  .tabpanel{display:none; animation:fade .25s ease;}
-  .tabpanel.active{display:block;}
-  @keyframes fade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+/* ---------- layout ---------- */
+.wrap{display:grid;grid-template-columns:224px minmax(0,1fr) 330px;gap:14px;padding:12px 16px 40px;max-width:1780px;margin:0 auto;align-items:start}
+@media(max-width:1240px){.wrap{grid-template-columns:210px minmax(0,1fr)}}
+@media(max-width:900px){.wrap{grid-template-columns:1fr;padding-bottom:70px}}
+.card-panel,.side,.deck{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.side,.deck{position:sticky;top:64px;max-height:calc(100vh - 78px);overflow-y:auto;padding:11px}
+@media(max-width:900px){.side,.deck{position:static;max-height:none}}
 
-  /* ---------- HERO FLOUNDER BUTTON ---------- */
-  .hero{display:flex; flex-direction:column; align-items:center; text-align:center; margin:6px 0 22px;}
-  .flounder-btn{
-    position:relative; display:inline-flex; align-items:center; gap:16px;
-    padding:20px 46px; border:none; border-radius:999px; cursor:pointer;
-    font-family:"Fraunces",serif; font-size:1.5rem; font-weight:800; letter-spacing:.01em; color:#06263f;
-    background:linear-gradient(135deg,#ffe9a8 0%, var(--gold) 32%, #7fe4ff 68%, var(--aqua) 100%);
-    background-size:220% 220%;
-    box-shadow:0 12px 40px -8px rgba(72,213,255,.6), 0 0 0 1px rgba(255,255,255,.35) inset, 0 3px 0 rgba(0,0,0,.14);
-    transition:transform .16s cubic-bezier(.3,1.4,.5,1), box-shadow .2s;
-    animation:shimmer 7s ease infinite;
-  }
-  @keyframes shimmer{0%,100%{background-position:0% 50%;}50%{background-position:100% 50%;}}
-  .flounder-btn:hover{transform:translateY(-4px) scale(1.035); box-shadow:0 20px 55px -8px rgba(72,213,255,.78), 0 0 0 1px rgba(255,255,255,.5) inset;}
-  .flounder-btn:active{transform:translateY(-1px) scale(1.005);}
-  .flounder-btn .fishbig{font-size:2rem; animation:swim 2.6s ease-in-out infinite;}
-  @keyframes swim{0%,100%{transform:translateX(0) rotate(-6deg);}50%{transform:translateX(7px) rotate(6deg);}}
-  .flounder-btn .lbl{display:flex; flex-direction:column; align-items:flex-start; line-height:1.1;}
-  .flounder-btn .lbl small{font-family:"Outfit",sans-serif; font-size:.66rem; font-weight:600; letter-spacing:.16em; text-transform:uppercase; opacity:.72;}
-  .flounder-btn::after{
-    content:""; position:absolute; inset:-6px; border-radius:999px; pointer-events:none;
-    background:conic-gradient(from 0deg, transparent, rgba(255,255,255,.55), transparent 40%);
-    opacity:0; transition:opacity .25s;
-  }
-  .flounder-btn:hover::after{opacity:.45; animation:spin 2.6s linear infinite;}
-  @keyframes spin{to{transform:rotate(360deg);}}
-  .flounder-btn.on{outline:3px solid rgba(255,255,255,.6); outline-offset:4px;}
-  .hero .herohint{margin-top:11px; font-size:.79rem; color:var(--muted); max-width:620px;}
+/* collapsible sections */
+details.sec{border-bottom:1px solid var(--line);padding:2px 0}
+details.sec:last-child{border-bottom:none}
+details.sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;
+  padding:8px 2px;font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;color:var(--acc);font-weight:700}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:"▸";transition:transform .15s;color:var(--dim)}
+details.sec[open]>summary::after{transform:rotate(90deg)}
+details.sec>summary .cnt{margin-left:auto;margin-right:8px;font-size:.66rem;color:var(--dim);text-transform:none;letter-spacing:0;font-weight:500}
+.secbody{padding:2px 0 10px}
+.inks{display:flex;flex-wrap:wrap;gap:5px}
+.ichip{border:1px solid var(--line);border-radius:7px;padding:4px 9px;font-size:.75rem;color:var(--mut)}
+.ichip:hover{border-color:var(--line2);color:var(--tx)}
+.ichip.on{color:#06121f;font-weight:700}
+.ichip[data-v=Amber].on{background:var(--amber);border-color:var(--amber)}
+.ichip[data-v=Amethyst].on{background:var(--amethyst);border-color:var(--amethyst);color:#fff}
+.ichip[data-v=Emerald].on{background:var(--emerald);border-color:var(--emerald)}
+.ichip[data-v=Ruby].on{background:var(--ruby);border-color:var(--ruby);color:#fff}
+.ichip[data-v=Sapphire].on{background:var(--sapphire);border-color:var(--sapphire)}
+.ichip[data-v=Steel].on{background:var(--steel);border-color:var(--steel)}
+.ichip.dual.on{background:linear-gradient(100deg,var(--amethyst),var(--emerald));border-color:transparent;color:#fff}
+.inkcap{font-size:.66rem;color:var(--gold);margin-top:6px}
+.list{max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:1px}
+.list label{display:flex;align-items:center;gap:6px;font-size:.77rem;padding:2px 3px;border-radius:5px;cursor:pointer}
+.list label:hover{background:var(--panel2)}
+.list label input{accent-color:var(--acc);flex-shrink:0}
+.list label .lb{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list label .lc{font-size:.66rem;color:var(--dim);font-variant-numeric:tabular-nums}
+.list label.zero{opacity:.35}
+.rng{display:flex;gap:5px;align-items:center;font-size:.75rem;color:var(--mut)}
+.rng input{width:52px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:.76rem}
+.side select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 7px;font-size:.78rem}
 
-  /* ---------- SEARCH BAR ---------- */
-  .searchbar{display:flex; gap:9px; margin-bottom:10px; flex-wrap:wrap;}
-  .searchbar input[type=text]{
-    flex:1; min-width:250px; background:rgba(8,24,48,.75); border:1px solid var(--border); color:var(--text);
-    padding:13px 18px; border-radius:14px; font-size:.95rem; transition:border-color .18s, box-shadow .18s;
-  }
-  .searchbar input[type=text]::placeholder{color:#6d90b8;}
-  .searchbar input[type=text]:focus{outline:none; border-color:var(--aqua); box-shadow:0 0 0 4px rgba(72,213,255,.13);}
-  .searchbar select{background:rgba(8,24,48,.75); border:1px solid var(--border); color:var(--text); border-radius:14px; padding:0 14px; font-size:.85rem; cursor:pointer;}
-  .hint{font-size:.72rem; color:var(--muted); margin:2px 0 14px 3px; line-height:1.6;}
-  .hint code{background:rgba(72,213,255,.12); color:#a7e6ff; padding:1.5px 6px; border-radius:5px; font-size:.95em;}
+/* ---------- results ---------- */
+.rbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 11px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.rbar .c{font-size:.8rem;color:var(--mut)}
+.rbar .c b{color:var(--tx)}
+.rbar select{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 8px;font-size:.77rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:11px;padding:12px}
+.c{position:relative;border-radius:9px;overflow:hidden;background:var(--panel2);border:1px solid var(--line);transition:transform .13s,border-color .13s}
+.c:hover{transform:translateY(-3px);border-color:var(--acc)}
+.c .ci{width:100%;aspect-ratio:674/940;object-fit:cover;display:block;background:#0a1424;cursor:pointer}
+.c .ph{width:100%;aspect-ratio:674/940;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;font-size:.72rem;color:var(--dim);background:linear-gradient(150deg,#1b2b47,#101b30);cursor:pointer}
+.c .nm{padding:6px 7px;font-size:.72rem;line-height:1.25}
+.c .nm i{display:block;color:var(--dim);font-style:normal;font-size:.66rem}
+.c .info{position:absolute;top:5px;right:5px;width:21px;height:21px;border-radius:50%;background:rgba(5,14,28,.82);
+  border:1px solid var(--line2);font-size:.7rem;display:grid;place-items:center;color:#cfe6f7}
+.c .info:hover{background:var(--acc);color:#052235}
+.c .q{position:absolute;bottom:34px;right:5px;background:var(--good);color:#05301f;font-size:.64rem;font-weight:800;padding:1px 6px;border-radius:6px}
+.c .tag{position:absolute;top:5px;left:5px;display:flex;flex-direction:column;gap:3px;max-width:76%}
+.c .tag span{background:rgba(5,14,28,.85);border:1px solid var(--line2);font-size:.56rem;padding:1px 5px;border-radius:5px;color:#bcd4ea}
+.c .tag span.egg{background:rgba(255,80,80,.92);border-color:#ff8a8a;color:#fff;text-decoration:line-through;font-weight:700}
+.c .tag span.egg2{background:rgba(20,20,26,.95);border-color:#555;color:#ddd;text-decoration:none}
+.c.added{animation:pop .45s ease}
+@keyframes pop{0%{box-shadow:0 0 0 0 rgba(61,220,151,.9)}100%{box-shadow:0 0 0 13px rgba(61,220,151,0)}}
+.more{grid-column:1/-1;text-align:center;padding:14px}
+.empty{padding:44px 16px;text-align:center;color:var(--dim);font-size:.85rem}
 
-  .quickfilters{display:flex; flex-wrap:wrap; gap:7px; margin-bottom:14px;}
-  .chip{
-    background:rgba(20,46,84,.7); border:1px solid var(--border); color:var(--muted);
-    padding:6px 13px; border-radius:999px; font-size:.765rem; font-weight:500; cursor:pointer; user-select:none; white-space:nowrap;
-    transition:all .15s;
-  }
-  .chip:hover{border-color:var(--border2); color:var(--text); transform:translateY(-1px);}
-  .chip.on{background:linear-gradient(135deg,var(--aqua),#2f8fd0); border-color:transparent; color:#04223a; font-weight:700; box-shadow:0 4px 14px -4px rgba(72,213,255,.6);}
-  .chip.antimeta{border-color:rgba(255,138,107,.45); color:#ffb69f;}
-  .chip.antimeta.on{background:linear-gradient(135deg,var(--coral),#e0603f); color:#3a1006;}
-  .chip.ink-Amber.on{background:var(--amber); color:#3a2600;}
-  .chip.ink-Amethyst.on{background:var(--amethyst); color:#fff;}
-  .chip.ink-Emerald.on{background:var(--emerald); color:#04331c;}
-  .chip.ink-Ruby.on{background:var(--ruby); color:#3d0a0a;}
-  .chip.ink-Sapphire.on{background:var(--sapphire); color:#04263d;}
-  .chip.ink-Steel.on{background:var(--steel); color:#1a2229;}
+/* ---------- deck ---------- */
+.deck h3{font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;color:var(--acc);margin:13px 0 7px;font-weight:700}
+.deck h3:first-child{margin-top:0}
+.deck select,.deck input[type=text]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:.79rem}
+.dkrow{display:flex;gap:5px;align-items:center}
+.prog{height:6px;background:#0a1424;border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--good));transition:width .3s}
+.dlist{display:flex;flex-direction:column;gap:3px;margin-top:8px}
+.dl{display:flex;align-items:center;gap:7px;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:5px 8px;font-size:.78rem}
+.dl .qq{color:var(--acc);font-weight:700;flex-shrink:0}
+.dl .nn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.dl button{color:var(--mut);padding:0 5px;border-radius:4px;flex-shrink:0}
+.dl button:hover{background:var(--bad);color:#fff}
+.warns{margin-top:8px;display:flex;flex-direction:column;gap:3px}
+.wn{font-size:.71rem;color:#ffb3b3;line-height:1.35}
+.okmsg{font-size:.74rem;color:var(--good)}
+.acts{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}
+.stats{font-size:.72rem;color:var(--mut);margin-top:8px}
+.curve{display:flex;align-items:flex-end;gap:3px;height:52px;margin:7px 0 3px}
+.curve div{flex:1;background:var(--acc2);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.curve div b{position:absolute;top:-13px;left:0;right:0;text-align:center;font-size:.56rem;color:var(--mut);font-weight:500}
+.curvex{display:flex;gap:3px;font-size:.56rem;color:var(--dim)}
+.curvex div{flex:1;text-align:center}
+.inkbar{display:flex;height:8px;border-radius:99px;overflow:hidden;margin:6px 0}
+.inkbar i{display:block}
+.hand{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
+.hand img{width:100%;border-radius:5px;display:block}
 
-  .layout{display:grid; grid-template-columns:236px minmax(0,1fr) minmax(310px,.85fr); gap:18px; align-items:start;}
-  @media (max-width:1180px){ .layout{grid-template-columns:236px minmax(0,1fr);} .deckpanel{grid-column:1/-1; position:static; max-height:none;} }
-  @media (max-width:720px){ .layout{grid-template-columns:1fr;} .filterpanel{position:static; max-height:none;} }
+/* ---------- modal ---------- */
+.mbg{position:fixed;inset:0;background:rgba(3,8,16,.86);display:none;align-items:center;justify-content:center;padding:18px;z-index:200}
+.mbg.open{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line2);border-radius:14px;max-width:800px;width:100%;max-height:88vh;
+  overflow-y:auto;display:grid;grid-template-columns:250px 1fr;position:relative}
+@media(max-width:680px){.modal{grid-template-columns:1fr}}
+.modal>img{width:100%;display:block}
+.mc{padding:18px}
+.mc h2{font-size:1.25rem;margin-bottom:1px}
+.mc .v{color:var(--mut);font-size:.83rem;margin-bottom:10px}
+.mc .st{display:flex;gap:13px;flex-wrap:wrap;font-size:.8rem;margin:9px 0;color:var(--mut)}
+.mc .tx{white-space:pre-wrap;font-size:.85rem;line-height:1.55;background:#0a1424;border-left:2px solid var(--acc);padding:10px;border-radius:0 7px 7px 0}
+.mc .fl{font-style:italic;color:var(--dim);font-size:.79rem;margin-top:8px}
+.bdg{display:inline-block;font-size:.67rem;padding:2px 7px;border-radius:6px;background:#0e2438;border:1px solid var(--line2);color:#a9d5ee;margin:0 3px 4px 0}
+.bdg.g{background:#2c2410;border-color:#5c4a1a;color:var(--gold)}
+.mclose{position:absolute;top:9px;right:13px;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.4);color:var(--mut);font-size:1rem}
+.mclose:hover{color:#fff;background:rgba(255,255,255,.14)}
+.mrel{margin-top:12px}
+.mrel .rl{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.mrel .rl button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:.72rem;color:var(--mut)}
+.mrel .rl button:hover{border-color:var(--acc);color:var(--tx)}
 
-  .glass{background:var(--panel); border:1px solid var(--border); border-radius:18px; backdrop-filter:blur(12px); box-shadow:0 10px 40px -18px rgba(0,0,0,.7);}
-  .filterpanel, .deckpanel{padding:16px; align-self:start; position:sticky; top:132px; max-height:calc(100vh - 155px); overflow-y:auto;}
-  .filterpanel h3, .deckpanel h3{font-size:.68rem; text-transform:uppercase; letter-spacing:.11em; color:var(--aqua); margin:16px 0 8px; font-weight:700;}
-  .filterpanel h3:first-child, .deckpanel h3:first-child{margin-top:0;}
-  .row2{display:flex; gap:7px; align-items:center;}
-  .filterpanel input[type=number]{width:62px; background:rgba(6,20,40,.8); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:5px 7px; font-size:.82rem;}
-  .filterpanel select, .deckpanel select{width:100%; background:rgba(6,20,40,.8); border:1px solid var(--border); color:var(--text); border-radius:9px; padding:7px; font-size:.83rem; cursor:pointer;}
-  .filterpanel details{margin-top:10px;}
-  .filterpanel summary{cursor:pointer; font-size:.78rem; color:var(--muted);}
-  .checklist{max-height:158px; overflow-y:auto; display:flex; flex-direction:column; gap:4px; font-size:.8rem;}
-  .checklist label{display:flex; align-items:center; gap:7px; cursor:pointer; padding:1px 2px; border-radius:5px;}
-  .checklist label:hover{background:rgba(255,255,255,.05);}
-  .checklist input{accent-color:var(--aqua);}
-
-  .resultsbar{display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;}
-  .resultsbar .count{font-size:.85rem; color:var(--muted);}
-  .resultsbar .count b{color:var(--text);}
-
-  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(146px,1fr)); gap:14px;}
-  .card{
-    background:var(--panel2); border:1px solid var(--border); border-radius:13px; overflow:hidden; cursor:pointer;
-    transition:transform .15s cubic-bezier(.3,1.3,.5,1), border-color .15s, box-shadow .15s; position:relative;
-  }
-  .card:hover{transform:translateY(-5px); border-color:var(--aqua); box-shadow:0 14px 34px -12px rgba(72,213,255,.55);}
-  .card.just-added{animation:pop .5s ease;}
-  @keyframes pop{0%{box-shadow:0 0 0 0 rgba(47,212,127,.85);}100%{box-shadow:0 0 0 16px rgba(47,212,127,0);}}
-  .card img{width:100%; display:block; background:#071528; aspect-ratio:674/940; object-fit:cover;}
-  .card .meta{padding:8px 9px 9px;}
-  .card .meta .nm{font-size:.775rem; font-weight:600; line-height:1.22;}
-  .card .meta .vv{font-size:.665rem; color:var(--muted); margin-top:1px;}
-  .card .infobtn{position:absolute; top:6px; right:6px; background:rgba(4,16,34,.8); border:1px solid rgba(255,255,255,.16); color:#cfe8ff; width:24px; height:24px; border-radius:50%; cursor:pointer; font-size:.78rem; line-height:1; display:grid; place-items:center; backdrop-filter:blur(4px);}
-  .card .infobtn:hover{background:var(--aqua); color:#04223a;}
-  .card .indeck{position:absolute; bottom:46px; right:6px; background:var(--good); color:#04331c; font-size:.63rem; padding:2px 7px; border-radius:7px; font-weight:800;}
-  .card .synergybadge{position:absolute; bottom:46px; left:6px; background:linear-gradient(135deg,var(--gold),#ffb648); color:#3a2600; font-size:.62rem; padding:2px 7px; border-radius:7px; font-weight:800;}
-  .card .metabadge{position:absolute; top:6px; left:6px; background:rgba(255,138,107,.92); color:#3a1006; font-size:.58rem; padding:2px 6px; border-radius:6px; font-weight:800;}
-
-  .placeholder-card{
-    aspect-ratio:674/940; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:14px; gap:8px;
-    background:linear-gradient(150deg,#123a63,#0a1f3c 55%,#132b4d); color:var(--muted); font-size:.76rem; position:relative; overflow:hidden;
-  }
-  .placeholder-card::before{content:""; position:absolute; inset:0; background:repeating-linear-gradient(45deg, rgba(255,255,255,.028) 0 12px, transparent 12px 24px);}
-  .placeholder-card .pcicon{font-size:2.1rem; opacity:.85;}
-  .placeholder-card .pcname{color:var(--text); font-weight:700; font-size:.86rem; line-height:1.2;}
-  .placeholder-card .pcver{font-size:.7rem; color:var(--gold); font-style:italic;}
-  .placeholder-card .pctag{position:absolute; bottom:9px; font-size:.56rem; letter-spacing:.14em; text-transform:uppercase; color:rgba(255,255,255,.4);}
-
-  .modal-bg{position:fixed; inset:0; background:rgba(2,8,18,.82); display:none; align-items:center; justify-content:center; z-index:100; padding:22px; backdrop-filter:blur(6px);}
-  .modal-bg.open{display:flex;}
-  .modal{background:linear-gradient(165deg,#123055,#0a1c36); border:1px solid var(--border2); border-radius:20px; max-width:840px; width:100%; max-height:90vh; overflow-y:auto; display:grid; grid-template-columns:270px 1fr; position:relative; box-shadow:0 30px 80px -20px #000;}
-  @media (max-width:720px){ .modal{grid-template-columns:1fr;} }
-  .modal img{width:100%; display:block;}
-  .modal .content{padding:22px;}
-  .modal h2{margin:0 0 3px; font-family:"Fraunces",serif; font-size:1.5rem;}
-  .modal .ver{color:var(--muted); margin-bottom:12px; font-size:.86rem;}
-  .modal .statline{display:flex; gap:15px; margin:12px 0; font-size:.85rem; flex-wrap:wrap;}
-  .modal .text{white-space:pre-wrap; line-height:1.6; font-size:.88rem; background:rgba(0,0,0,.28); padding:13px; border-radius:11px; border-left:3px solid var(--aqua);}
-  .modal .flavor{font-style:italic; color:var(--muted); font-size:.83rem; margin-top:10px;}
-  .modal .closebtn{position:absolute; top:12px; right:18px; background:rgba(0,0,0,.4); border:none; color:var(--muted); font-size:1.2rem; cursor:pointer; width:32px; height:32px; border-radius:50%;}
-  .modal .closebtn:hover{color:#fff; background:rgba(255,255,255,.15);}
-  .modal .actions{display:flex; gap:9px; margin-top:15px; flex-wrap:wrap;}
-  .badge{display:inline-block; font-size:.68rem; padding:3px 9px; border-radius:7px; background:rgba(72,213,255,.16); color:#a7e6ff; margin:0 3px 5px 0; border:1px solid rgba(72,213,255,.25);}
-  .badge.gold{background:rgba(255,207,92,.16); color:var(--gold); border-color:rgba(255,207,92,.3);}
-  .badge.meta{background:rgba(255,138,107,.18); color:#ffb69f; border-color:rgba(255,138,107,.35);}
-
-  .leader-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:17px; margin-top:16px;}
-  .leader-card{border-radius:16px; overflow:hidden; background:var(--panel2); border:1px solid var(--border); transition:transform .15s, border-color .15s;}
-  .leader-card:hover{transform:translateY(-4px); border-color:var(--gold);}
-  .leader-card .body{padding:13px;}
-  .leader-card h4{margin:0 0 2px; font-size:.98rem; font-family:"Fraunces",serif;}
-  .leader-card .ver{color:var(--gold); font-size:.79rem; font-style:italic; margin-bottom:8px;}
-  .leader-card .abil{font-size:.76rem; color:#c7ddf5; line-height:1.5; background:rgba(0,0,0,.24); padding:9px; border-radius:9px; margin-bottom:9px;}
-  .inkdot{display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; vertical-align:middle;}
-
-  .banner{background:linear-gradient(120deg, rgba(30,72,124,.6), rgba(14,36,68,.6)); border:1px solid var(--border); border-radius:16px; padding:17px 20px; margin-bottom:18px; font-size:.87rem; line-height:1.65; backdrop-filter:blur(10px);}
-  .banner b{color:var(--gold);}
-  .banner h3{margin:0 0 8px; font-family:"Fraunces",serif; font-size:1.15rem;}
-
-  .decklist{display:flex; flex-direction:column; gap:6px; margin-top:12px;}
-  .deckrow{display:flex; align-items:center; justify-content:space-between; background:rgba(10,28,54,.7); border:1px solid var(--border); padding:7px 10px; border-radius:10px; font-size:.82rem; gap:8px;}
-  .deckrow .l{display:flex; align-items:center; gap:8px; overflow:hidden; min-width:0;}
-  .deckrow .l .nm{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .deckrow .qty{color:var(--aqua); font-weight:700; flex-shrink:0;}
-  .warn{color:#ffb3b3; font-size:.75rem; line-height:1.45; margin-bottom:3px;}
-  .ok{color:#9fe9c4; font-size:.79rem;}
-  .deckactions{display:flex; gap:7px; flex-wrap:wrap; margin-top:12px;}
-  .leaderbox{background:linear-gradient(140deg, rgba(255,207,92,.13), rgba(72,213,255,.08)); border:1px solid rgba(255,207,92,.3); border-radius:13px; padding:12px; margin-top:10px;}
-  .leaderbox .lname{font-family:"Fraunces",serif; font-size:1rem; font-weight:700;}
-  .leaderbox .lver{color:var(--gold); font-style:italic; font-size:.8rem; margin-bottom:7px;}
-  .leaderbox .labil{font-size:.78rem; line-height:1.55; color:#d6e9ff;}
-  .leaderbox .lmeta{font-size:.7rem; color:var(--muted); margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,.1);}
-
-  .progwrap{height:7px; background:rgba(255,255,255,.09); border-radius:99px; overflow:hidden; margin:9px 0 4px;}
-  .progwrap .pf{height:100%; background:linear-gradient(90deg,var(--aqua),var(--good)); transition:width .3s; border-radius:99px;}
-
-  ::-webkit-scrollbar{width:10px; height:10px;}
-  ::-webkit-scrollbar-track{background:transparent;}
-  ::-webkit-scrollbar-thumb{background:rgba(120,190,255,.22); border-radius:99px;}
-  ::-webkit-scrollbar-thumb:hover{background:rgba(120,190,255,.4);}
-  .empty{padding:44px 14px; text-align:center; color:var(--muted); font-size:.87rem;}
-  .empty .big{font-size:2.2rem; display:block; margin-bottom:10px; opacity:.55;}
+/* ---------- mobile tabs ---------- */
+.mtabs{display:none;position:fixed;bottom:0;left:0;right:0;z-index:120;background:var(--bg2);border-top:1px solid var(--line)}
+.mtabs button{flex:1;padding:11px 4px;font-size:.8rem;color:var(--mut);font-weight:600}
+.mtabs button.on{color:var(--acc);box-shadow:inset 0 2px 0 var(--acc)}
+@media(max-width:900px){
+  .mtabs{display:flex}
+  body.m-deck .side,body.m-deck .card-panel{display:none}
+  body:not(.m-deck) .deck{display:none}
+}
+.toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--acc);
+  color:var(--tx);padding:9px 16px;border-radius:9px;font-size:.82rem;z-index:300;opacity:0;pointer-events:none;transition:opacity .25s}
+.toast.show{opacity:1}
 </style>
 </head>
 <body>
 
-<div class="bubbles" id="bubbles"></div>
-
-<header class="app">
-  <div class="brand">
-    <span class="fish">🐠</span>
-    <h1>Flounder Search<span class="sub">unofficial Lorcana card search &amp; deck builder · not affiliated with Ravensburger or Disney</span></h1>
-  </div>
-  <div class="status-line">
-    <span id="statusText">Loading card data…</span>
-    <div class="loadbar"><div class="fill" id="loadFill"></div></div>
-    <button class="btn small" id="refreshBtn" title="Force re-download all card data from Lorcast">🔄 Refresh</button>
-  </div>
+<header class="hdr">
+  <div class="logo"><span class="f">🐠</span><b>Flounder Search</b><span>the best cards are the friends you make along the way</span></div>
+  <div class="sp"></div>
+  <select class="fmtsel" id="fmt" title="Format: sets card legality + ink limit">
+    <option value="infinity">Infinity</option>
+    <option value="core">Core</option>
+    <option value="coconut">Coconut</option>
+  </select>
+  <span class="status" id="status">loading…</span>
 </header>
 
-<nav class="tabs">
-  <button class="tab-btn active" data-tab="search">🔍 Search &amp; Deck</button>
-  <button class="tab-btn" data-tab="coconut">🥥 Format Coconut</button>
-</nav>
+<div class="hero"><button class="fbtn" id="fbtn"><span class="fi">🐠</span><span id="fbtnLbl">Flounder</span></button></div>
 
-<main>
+<div class="searchwrap">
+  <div class="sfield" id="sfield">
+    <input type="text" id="q" placeholder="Search cards, or use ink:amber cost&gt;=3 keyword:rush -inkwell vanilla">
+  </div>
+  <div class="srow">
+    <button class="sbtn warn" id="clearAll">Clear all</button>
+    <button class="sbtn" id="toggleAdv">Syntax help</button>
+    <button class="sbtn" id="btnShare">Share deck link</button>
+    <button class="sbtn" id="btnImport">Import deck</button>
+  </div>
+  <div class="hintline" id="advHelp" style="display:none">
+    <code>ink:amber</code> <code>cost&gt;=3</code> <code>type:song</code> <code>rarity:rare</code> <code>set:9</code> <code>keyword:rush</code> <code>class:princess</code> <code>text:"draw a card"</code> <code>-inkwell</code> <code>vanilla</code> · bare words fuzzy-match name &amp; text · everything ANDs together
+  </div>
+  <div class="chipgrid" id="chips"></div>
+</div>
 
-  <!-- ================= SEARCH + DECK ================= -->
-  <section class="tabpanel active" id="tab-search">
+<div class="wrap">
+  <aside class="side" id="side"></aside>
 
-    <div class="hero">
-      <button class="flounder-btn" id="flounderBtn">
-        <span class="fishbig">🐠</span>
-        <span class="lbl">
-          <small>Sort by</small>
-          Flounder Search
-        </span>
-      </button>
-      <div class="herohint" id="flounderHint">Jumps straight to <b>Flounder – Voice of Reason</b> and pins it to the top of every result.</div>
-    </div>
-
-    <div class="searchbar">
-      <input type="text" id="queryInput" placeholder='Search anything… try "amber princess", vanilla, or ink:amber cost>=3 keyword:rush -inkwell'>
-      <select id="sortSelect">
-        <option value="name">Sort: Name</option>
-        <option value="cost">Sort: Cost ↑</option>
-        <option value="costdesc">Sort: Cost ↓</option>
-        <option value="set">Sort: Set / Number</option>
+  <section class="card-panel">
+    <div class="rbar">
+      <div class="c" id="count">—</div>
+      <select id="sort">
+        <option value="name">Name</option>
+        <option value="cost">Cost ↑</option>
+        <option value="costdesc">Cost ↓</option>
+        <option value="set">Set / №</option>
       </select>
     </div>
-    <div class="hint">
-      Syntax mirrors Lorcast: <code>ink:</code>/<code>i:</code>, <code>cost:</code>/<code>c:</code> (with &gt; &gt;= &lt; &lt;=), <code>type:</code>/<code>t:</code>, <code>rarity:</code>/<code>r:</code>, <code>set:</code>/<code>s:</code>, <code>keyword:</code>, <code>class:</code>, <code>text:</code>/<code>e:</code>, <code>-inkwell</code>. Bare words fuzzy-match name/text/flavor — the bare word <code>vanilla</code> finds cards with no rules text. <b>Click a card to add it to your deck</b>; click ⓘ for full details.
-    </div>
-
-    <div class="quickfilters" id="abilityChips"></div>
-
-    <div class="layout">
-      <aside class="filterpanel glass">
-        <h3>Ink</h3>
-        <div class="quickfilters" id="inkChips"></div>
-
-        <h3>Type</h3>
-        <div class="quickfilters" id="typeChips"></div>
-
-        <h3>Rarity</h3>
-        <div class="quickfilters" id="rarityChips"></div>
-
-        <h3>Cost</h3>
-        <div class="row2"><input type="number" id="costMin" min="0" placeholder="min"> – <input type="number" id="costMax" min="0" placeholder="max"></div>
-
-        <h3>Inkwell</h3>
-        <select id="inkwellSel"><option value="any">Any</option><option value="yes">Can be inked</option><option value="no">Cannot be inked</option></select>
-
-        <h3>Set</h3>
-        <select id="setSel"><option value="">All sets</option></select>
-
-        <h3>Keyword ability</h3>
-        <div class="checklist" id="keywordList"></div>
-
-        <h3>Classification</h3>
-        <div class="checklist" id="classList"></div>
-
-        <details>
-          <summary>Strength / Willpower / Lore</summary>
-          <div class="row2" style="margin-top:8px;">St <input type="number" id="stMin" placeholder="min"> – <input type="number" id="stMax" placeholder="max"></div>
-          <div class="row2" style="margin-top:7px;">Wi <input type="number" id="wiMin" placeholder="min"> – <input type="number" id="wiMax" placeholder="max"></div>
-          <div class="row2" style="margin-top:7px;">Lo <input type="number" id="loMin" placeholder="min"> – <input type="number" id="loMax" placeholder="max"></div>
-        </details>
-
-        <div style="margin-top:16px;"><button class="btn" id="clearFiltersBtn" style="width:100%;">Clear all filters</button></div>
-      </aside>
-
-      <div>
-        <div class="resultsbar">
-          <div class="count" id="resultsCount">—</div>
-        </div>
-        <div class="grid" id="resultsGrid"></div>
-      </div>
-
-      <aside class="deckpanel glass">
-        <h3>🗂️ My Deck — <span id="deckCountTab">0</span>/60</h3>
-        <div class="progwrap"><div class="pf" id="deckProg" style="width:0%"></div></div>
-
-        <h3>Coconut</h3>
-        <select id="leaderSel"><option value="">— none chosen —</option></select>
-        <div id="leaderBoxWrap"></div>
-
-        <h3>Recommendations</h3>
-        <div class="chip" id="synergyChip" style="display:inline-block;">🧩 Recommend synergy</div>
-        <div class="hint" id="synergyHint" style="margin-top:6px;"></div>
-
-        <div id="deckWarnings" style="margin-top:10px;"></div>
-        <div class="decklist" id="deckList"></div>
-        <div class="deckactions">
-          <button class="btn small ghostbad" id="clearDeckBtn">Clear</button>
-          <button class="btn small" id="copyDeckBtn">📋 Copy</button>
-          <button class="btn small" id="downloadDeckBtn">⬇️ .txt</button>
-        </div>
-      </aside>
-    </div>
+    <div class="grid" id="grid"></div>
   </section>
 
-  <!-- ================= COCONUT ================= -->
-  <section class="tabpanel" id="tab-coconut">
-    <div class="banner">
-      <h3>🥥 Format Coconut — open beta</h3>
-      Ravensburger's new multiplayer format (announced 28 Jul 2026). Pick one of 18 <b>[Coconut]</b> cards as your signature card — it sits <i>outside</i> your deck and its ability is always on. Build <b>60+ cards</b> using up to <b>3 inks</b> (one must match your Coconut), <b>singleton</b> — one copy of everything <i>except</i> the character your Coconut names, which you may run up to <b>4</b> of. First to <b>25 lore</b> wins. Best with 3–4 players.
-      <br><br>
-      <b>About the card images:</b> the [Coconut] cards are digital-only (viewable in the Disney Lorcana companion app), so there's no official art to pull — every one below uses a placeholder. The <b>ability text is real</b>, sourced from Ravensburger's beta announcement. Both the format name and card names are explicitly placeholders on Ravensburger's side (that's what the brackets mean), so expect this to change — when it does, edit the <code>COCONUT_LEADERS</code> array near the top of this file's script.
-      <br><br>
-      Pick a Coconut below to set it as your deck anchor, then flip on <b>🧩 Recommend synergy</b> in the deck panel to sort the whole card pool by what actually works with it.
-    </div>
-    <div class="leader-grid" id="leaderGrid"></div>
-  </section>
+  <aside class="deck" id="deckPanel"></aside>
+</div>
 
-</main>
+<div class="mtabs">
+  <button id="mtCards" class="on">🔍 Cards</button>
+  <button id="mtDeck">🗂️ Deck <span id="mtN">0</span></button>
+</div>
 
-<div class="modal-bg" id="modalBg"><div class="modal" id="modalBox"></div></div>
+<div class="mbg" id="mbg"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
 
 <script>
 (function(){
 "use strict";
 
-/* ============================== CONFIG ============================== */
-const API = "https://api.lorcast.com/v0";
-const CACHE_KEY = "flounder_cards_v1";
-const CACHE_TS_KEY = "flounder_cards_ts_v1";
-const DECK_KEY = "flounder_deck_v1";
-const CACHE_TTL_MS = 24*60*60*1000; // 24h — matches Lorcast's caching guidance
-
-const INK_COLORS = ["Amber","Amethyst","Emerald","Ruby","Sapphire","Steel"];
-const INK_HEX = {Amber:"#f5a623",Amethyst:"#b06fe6",Emerald:"#2fd47f",Ruby:"#ff6b6b",Sapphire:"#4aa3e0",Steel:"#a9b6c2"};
-
-const FLOUNDER = {name:"Flounder", version:"Voice of Reason"};
-
-/* ---------------------------------------------------------------------------
-   THE 18 [Coconut] CARDS.
-   Ability text + ink + named character are REAL, from Ravensburger's
-   28 Jul 2026 Format Coconut beta announcement. Card art is digital-only
-   (companion app), so every entry renders a placeholder graphic.
-
-   `synergy` is the hook used by the "Recommend synergy" toggle. Supported keys:
-     classFocus  – classification name to reward (e.g. "Princess")
-     typeFocus   – card type to reward (e.g. "Item", "Song", "Location")
-     keywordFocus– keyword ability to reward (e.g. "Boost")
-     nameRe      – regex on card name to reward
-     textRe      – regex on rules text to reward
-     vanilla     – true to reward characters with NO rules text
-     costMax     – reward cards costing <= this
-     costMin     – reward cards costing >= this
-     strengthMin – reward characters with strength >= this
-     loreMin     – reward characters with lore >= this
-
-   WHEN THE FORMAT/CARDS CHANGE: edit this array. Nothing else needs touching.
---------------------------------------------------------------------------- */
-const COCONUT_LEADERS = [
-  {cn:"001", name:"Scar", version:"Finally King", ink:"Steel",
-   text:"During your turn you pay 1 ink less for the first Ally character you play.",
-   synergy:{classFocus:"Ally"}, hookLabel:"Ally characters"},
-  {cn:"002", name:"Ariel", version:"Spectacular Singer", ink:"Amber",
-   text:"Whenever a Princess character of yours sings a song, gain lore equal to her lore value.",
-   synergy:{classFocus:"Princess", textRe:/\bsing/i}, hookLabel:"Princesses + songs"},
-  {cn:"003", name:"Winnie the Pooh", version:"Hunny Wizard", ink:"Amethyst",
-   text:"Whenever you play a character without an ability, pay 1 ink to draw a card.",
-   synergy:{vanilla:true}, hookLabel:"vanilla characters (no rules text)"},
-  {cn:"004", name:"Stitch", version:"Rock Star", ink:"Amber",
-   text:"Once during your turn, play a character costing 2 or less from your hand for free; with a Stitch in play you may play one from your discard instead.",
-   synergy:{costMax:2, nameRe:/Stitch/i}, hookLabel:"cheap (≤2) characters + Stitch"},
-  {cn:"005", name:"Ursula", version:"Deceiver of All", ink:"Emerald",
-   text:"Your characters count as +1 cost for singing songs; characters named Ursula count as +2 instead.",
-   synergy:{typeFocus:"Song", textRe:/\bsing/i, nameRe:/Ursula/i}, hookLabel:"songs + Ursula"},
-  {cn:"006", name:"Mickey Mouse", version:"Brave Little Tailor", ink:"Ruby",
-   text:"Mickey Mouse character cards in your hand, deck and discard gain Shift 2.",
-   synergy:{nameRe:/^Mickey Mouse$/i}, hookLabel:"Mickey Mouse cards"},
-  {cn:"007", name:"Mufasa", version:"Ruler of Pride Rock", ink:"Sapphire",
-   text:"Once per game, pay 5 ink to put the top 3 cards of your deck into your inkwell facedown and exerted.",
-   synergy:{costMin:6}, hookLabel:"expensive (6+) payoffs"},
-  {cn:"008", name:"Nick Wilde", version:"Wily Fox", ink:"Sapphire",
-   text:"You may run up to 4 copies of the item Pawpsicle; once during your turn, banish 4 of your items to gain 4 lore.",
-   synergy:{typeFocus:"Item"}, hookLabel:"Items"},
-  {cn:"009", name:"Snow White", version:"Merry as the Morning", ink:"Amethyst",
-   text:"Once per game, reveal your hand; with a Snow White plus 7 or more differently-named Seven Dwarfs cards across hand, discard and play, your characters get +2 lore for the rest of the game.",
-   synergy:{classFocus:"Seven Dwarfs", nameRe:/Snow White/i}, hookLabel:"Seven Dwarfs"},
-  {cn:"010", name:"Donald Duck", version:"Fred Honeywell", ink:"Emerald",
-   text:"Pay 1 ink less to use Boost abilities.",
-   synergy:{keywordFocus:"Boost"}, hookLabel:"Boost keyword"},
-  {cn:"011", name:"Mr. Incredible", version:"Super Strong", ink:"Ruby",
-   text:"Whenever you play a Super character they gain Rush this turn, and you may exert a chosen opposing character with less strength.",
-   synergy:{classFocus:"Super"}, hookLabel:"Super characters"},
-  {cn:"012", name:"Moana", version:"Curious Explorer", ink:"Sapphire",
-   text:"During your turn, with a Moana, Heihei or Pua in play, you may ink an additional card.",
-   synergy:{nameRe:/Moana|Heihei|Pua/i}, hookLabel:"Moana / Heihei / Pua"},
-  {cn:"013", name:"John Silver", version:"Greedy Treasure Seeker", ink:"Steel",
-   text:"Each of your locations gains Resist +1 for each character there.",
-   synergy:{typeFocus:"Location"}, hookLabel:"Locations"},
-  {cn:"014", name:"Robin Hood", version:"Sneaky Sleuth", ink:"Emerald",
-   text:"Once per game during your turn, deal 1 damage to each opposing character.",
-   synergy:{textRe:/deals?\s+.{0,20}damage/i}, hookLabel:"damage effects"},
-  {cn:"015", name:"Tinker Bell", version:"Giant Fairy", ink:"Steel",
-   text:"Whenever another of your abilities or actions damages an opposing character, deal 1 more damage to it.",
-   synergy:{textRe:/deals?\s+.{0,20}damage/i}, hookLabel:"damage effects"},
-  {cn:"016", name:"Sisu", version:"Emboldened Warrior", ink:"Ruby",
-   text:"All characters with more strength than each opposing character can quest the turn they're played.",
-   synergy:{strengthMin:5}, hookLabel:"high-strength (5+) characters"},
-  {cn:"017", name:"Pocahontas", version:"Peacekeeper", ink:"Amber",
-   text:"Once during your turn, choose a character. Until the start of your next turn they get +1 lore, can't challenge, and must quest if able.",
-   synergy:{loreMin:2}, hookLabel:"high-lore (2+) questers"},
-  {cn:"018", name:"Dumbo", version:"Ninth Wonder of the Universe", ink:"Amethyst",
-   text:"You may use the exert abilities of your characters the turn they're played.",
-   synergy:{textRe:/\{E\}\s*[-–—]/}, hookLabel:"⟳ exert-cost abilities"}
-];
-
-/* ---------------------------------------------------------------------------
-   META STAPLES — snapshot of inkdecks.com "Core Constructed most played
-   (last 30 days)", read 1 Aug 2026. These are the ~38 cards with real,
-   non-zero competitive play rates. The Anti-meta filter simply EXCLUDES these.
-   (inkdecks reports a flat 0% for the ~900+ card long tail, so "everything at
-   0%" would be a useless filter — this top-of-table cut is the meaningful one.)
-   Refresh by re-reading https://inkdecks.com/staples/core pages 1–2.
---------------------------------------------------------------------------- */
-const META_SNAPSHOT_DATE = "1 Aug 2026";
-const META_STAPLES = new Set([
-  "Grandmother Willow - Ancient Advisor","Demona - Scourge of the Wyvern Clan","Cheshire Cat - Inexplicable",
-  "Gaston - Superior Archer","Hades - Looking for a Deal","Junior Woodchuck Guidebook","Mowgli - Man Cub",
-  "Dumbo - Ninth Wonder of the Universe","Elsa - The Fifth Spirit","Sail the Azurite Sea","Let It Go",
-  "Elinor - Renowned Diplomat","Under the Sea","Isis Vanderchill - Ice Queen of St. Canard","Nani - Stage Manager",
-  "Red Alert","Ursula - Deceiver","The Horseman Strikes!","Aurora - Holding Court","Strength of a Raging Fire",
-  "Lilo - Escape Artist","Tigger - Bouncing All the Way","Della's Moon Lullaby","Develop Your Brain",
-  "Ohana Means Family","Vision of the Future","Bobby Zimuruski - Spray Cheese Kid","Tramp - Street-Smart Dog",
-  "Will o' the Wisp - Forest Spirit","Basil - Practiced Detective","Tramp - Enterprising Dog","Raging Storm",
-  "Lady - Decisive Dog","Lady - Miss Park Avenue","Doc - Bold Knight","Christopher Robin - Joining the Fun",
-  "Malicious, Mean, and Scary","Prince Phillip - Vanquisher of Foes"
+/* =====================================================================
+   FLOUNDER SEARCH — single-file Lorcana search + deck builder
+   Data: Lorcast API (api.lorcast.com). Rules refs: Comprehensive Rules 2.2.0.
+   ---------------------------------------------------------------------
+   >>> EDIT ME: STAPLES <<<
+   Seeded from inkdecks.com "Core Constructed most played" (read 1 Aug 2026)
+   plus Ben's picks. Match on "Name - Version" exactly, or just "Name" for
+   non-character cards. Add/remove freely — the Staples filter reads this.
+   ===================================================================== */
+const STAPLES = new Set([
+  // — Ben's picks —
+  "Be Prepared","A Pirate's Life","Beast - Tragic Hero","A Whole New World",
+  "Let the Storm Rage On","Strength of a Raging Fire",
+  // — inkdecks most-played —
+  "Grandmother Willow - Ancient Advisor","Demona - Scourge of the Wyvern Clan",
+  "Cheshire Cat - Inexplicable","Gaston - Superior Archer","Hades - Looking for a Deal",
+  "Junior Woodchuck Guidebook","Mowgli - Man Cub","Dumbo - Ninth Wonder of the Universe",
+  "Elsa - The Fifth Spirit","Sail the Azurite Sea","Let It Go","Elinor - Renowned Diplomat",
+  "Under the Sea","Isis Vanderchill - Ice Queen of St. Canard","Nani - Stage Manager",
+  "Red Alert","Ursula - Deceiver","The Horseman Strikes!","Aurora - Holding Court",
+  "Lilo - Escape Artist","Tigger - Bouncing All the Way","Della's Moon Lullaby",
+  "Develop Your Brain","Ohana Means Family","Vision of the Future",
+  "Bobby Zimuruski - Spray Cheese Kid","Tramp - Street-Smart Dog",
+  "Will o' the Wisp - Forest Spirit","Basil - Practiced Detective","Tramp - Enterprising Dog",
+  "Raging Storm","Lady - Decisive Dog","Lady - Miss Park Avenue","Doc - Bold Knight",
+  "Christopher Robin - Joining the Fun","Malicious, Mean, and Scary",
+  "Prince Phillip - Vanquisher of Foes"
 ]);
-function fullName(c){ return c.version ? `${c.name} - ${c.version}` : c.name; }
-function isMeta(c){ return META_STAPLES.has(fullName(c)); }
 
-/* Vague-ability quick filters. Multiple active chips are OR'd together. */
-const ABILITY_FILTERS = [
-  {id:"exert",        label:"⟳ Requires exerting",        re:/\{E\}\s*[-–—]/},
-  {id:"piercing",     label:"🗡️ Bypasses Resist",          re:/can't be reduced by Resist/i},
-  {id:"antimeta",     label:"🚫 Anti-meta",                special:"antimeta", cls:"antimeta"},
-  {id:"draw",         label:"Draws cards",                 re:/draw(s)?\s+(a|\d+)?\s*card/i},
-  {id:"damage",       label:"Deals damage",                re:/deals?\s+.{0,15}damage/i},
-  {id:"banish",       label:"Banishes",                    re:/banish/i},
-  {id:"heal",         label:"Removes damage / heals",      re:/remove(s)?\s+(up to\s+)?\d*\s*damage/i},
-  {id:"bounce",       label:"Returns to hand",             re:/(return|put)s?\s+.{0,25}(into|to)\s+(their|your|its)\s+hand/i},
-  {id:"discard",      label:"Discards",                    re:/discard/i},
-  {id:"lore",         label:"Gains bonus lore",            re:/gain\s+\d+\s+lore/i},
-  {id:"cantchallenge",label:"Can't be challenged",         re:/can't be challenged/i},
-  {id:"cheaper",      label:"Cost reduction",              re:/costs?\s+\d+\s+less/i},
-  {id:"sing",         label:"Sings a song",                re:/\bsing/i},
-  {id:"ready",        label:"Readies characters",          re:/ready\s+(chosen|your|this)/i},
-  {id:"shift",        label:"Has Shift",                   re:/\bShift\b/},
-  {id:"challenger",   label:"Gets stronger challenging",   re:/Challenger\s*\+/i},
-  {id:"revealhand",   label:"Looks at opponent's hand",    re:/reveal(s)?\s+(their|your|an?)?\s*hand|look(s)?\s+at\s+(their|your|an?)?\s*hand/i},
-  {id:"tutor",        label:"Searches deck for a card",    re:/search(es)?\s+your\s+deck/i},
-  {id:"vanilla",      label:"No rules text (vanilla)",     special:"vanilla"}
+/* >>> EDIT ME: EASTER EGGS <<< purely cosmetic, never searchable */
+const EGGS = {
+  "Hiram Flaversham - Toymaker":{cls:"egg", t:"🐀 do not trust this rat, he will break your heart 💔"},
+  "Bucky - Squirrel Squeak Tutor":{cls:"egg2", t:"🪦"}
+};
+
+/* The 18 [Coconut] cards — ability text from Ravensburger's 28 Jul 2026 beta
+   announcement. Digital-only, so no art. Edit when the beta changes. */
+const COCONUTS=[
+ {n:"Scar",v:"Finally King",i:"Steel",t:"During your turn you pay 1 ink less for the first Ally character you play."},
+ {n:"Ariel",v:"Spectacular Singer",i:"Amber",t:"Whenever a Princess character of yours sings a song, gain lore equal to her lore value."},
+ {n:"Winnie the Pooh",v:"Hunny Wizard",i:"Amethyst",t:"Whenever you play a character without an ability, pay 1 ink to draw a card."},
+ {n:"Stitch",v:"Rock Star",i:"Amber",t:"Once during your turn, play a character costing 2 or less from your hand for free; with a Stitch in play you may play one from your discard instead."},
+ {n:"Ursula",v:"Deceiver of All",i:"Emerald",t:"Your characters count as +1 cost for singing songs; characters named Ursula count as +2 instead."},
+ {n:"Mickey Mouse",v:"Brave Little Tailor",i:"Ruby",t:"Mickey Mouse character cards in your hand, deck and discard gain Shift 2."},
+ {n:"Mufasa",v:"Ruler of Pride Rock",i:"Sapphire",t:"Once per game, pay 5 ink to put the top 3 cards of your deck into your inkwell facedown and exerted."},
+ {n:"Nick Wilde",v:"Wily Fox",i:"Sapphire",t:"You may run up to 4 copies of the item Pawpsicle; once during your turn, banish 4 of your items to gain 4 lore."},
+ {n:"Snow White",v:"Merry as the Morning",i:"Amethyst",t:"Once per game, reveal your hand; with a Snow White plus 7 or more differently-named Seven Dwarfs cards across hand, discard and play, your characters get +2 lore for the rest of the game."},
+ {n:"Donald Duck",v:"Fred Honeywell",i:"Emerald",t:"Pay 1 ink less to use Boost abilities."},
+ {n:"Mr. Incredible",v:"Super Strong",i:"Ruby",t:"Whenever you play a Super character they gain Rush this turn, and you may exert a chosen opposing character with less strength."},
+ {n:"Moana",v:"Curious Explorer",i:"Sapphire",t:"During your turn, with a Moana, Heihei or Pua in play, you may ink an additional card."},
+ {n:"John Silver",v:"Greedy Treasure Seeker",i:"Steel",t:"Each of your locations gains Resist +1 for each character there."},
+ {n:"Robin Hood",v:"Sneaky Sleuth",i:"Emerald",t:"Once per game during your turn, deal 1 damage to each opposing character."},
+ {n:"Tinker Bell",v:"Giant Fairy",i:"Steel",t:"Whenever another of your abilities or actions damages an opposing character, deal 1 more damage to it."},
+ {n:"Sisu",v:"Emboldened Warrior",i:"Ruby",t:"All characters with more strength than each opposing character can quest the turn they're played."},
+ {n:"Pocahontas",v:"Peacekeeper",i:"Amber",t:"Once during your turn, choose a character. Until the start of your next turn they get +1 lore, can't challenge, and must quest if able."},
+ {n:"Dumbo",v:"Ninth Wonder of the Universe",i:"Amethyst",t:"You may use the exert abilities of your characters the turn they're played."}
 ];
 
-/* ============================== STATE ============================== */
-let ALL_CARDS = [];
-let INDEXES = {classifications:new Set(), keywords:new Set(), sets:new Map()};
-let activeAbilityFilters = new Set();
-let activeInk = new Set(), activeType = new Set(), activeRarity = new Set();
-let activeKeywords = new Set(), activeClass = new Set();
-let synergyMode = false, flounderMode = false;
-let deck = loadJSON(DECK_KEY, {leader:null, cards:{}});
+const API="https://api.lorcast.com/v0";
+const K_CARDS="fs_cards_v2", K_TS="fs_ts_v2", K_DECKS="fs_decks_v2", K_UI="fs_ui_v2";
+const TTL=864e5; // 24h, per Lorcast caching guidance
+const INKS=["Amber","Amethyst","Emerald","Ruby","Sapphire","Steel"];
+const INKHEX={Amber:"#f0a832",Amethyst:"#a86fd8",Emerald:"#35c97a",Ruby:"#f0625f",Sapphire:"#4a9fe0",Steel:"#9fb0c4"};
+// Rules 8.1.1 lists 14 keywords. Alert exists in the rules but on no card yet —
+// listed here so it appears automatically once such cards are printed.
+const KEYWORDS=["Alert","Bodyguard","Boost","Challenger","Evasive","Reckless","Resist","Rush","Shift","Singer","Sing Together","Support","Vanish","Ward"];
+const FLOUNDER={n:"Flounder",v:"Voice of Reason"};
+const FMT={
+  core:{label:"Core",inkCap:2,max:4,min:60},
+  infinity:{label:"Infinity",inkCap:2,max:4,min:60},
+  coconut:{label:"Coconut",inkCap:3,max:1,min:60} // singleton except the named character
+};
 
-function loadJSON(k,f){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):f; }catch(e){ return f; } }
-function saveJSON(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){ console.warn("save failed",k,e); } }
+/* ---------- reminder text ----------
+   Rules put ALL reminder text in parentheses. Stripping it before matching
+   removes ~153 false positives (e.g. every song's "can {E} to sing this song
+   for free" reminder polluting the cost-reduction filter). */
+const strip = t => (t||"").replace(/\([^)]*\)/g,"");
 
-/* ============================== DATA LOADING ============================== */
-async function loadData(){
-  const ts = parseInt(localStorage.getItem(CACHE_TS_KEY)||"0",10);
-  if(Date.now()-ts < CACHE_TTL_MS){
-    try{
-      const raw = localStorage.getItem(CACHE_KEY);
-      if(raw){
-        ALL_CARDS = JSON.parse(raw);
-        setStatus(`${ALL_CARDS.length.toLocaleString()} cards · cached ${timeAgo(ts)}`);
-        setProgress(100); buildIndexes(); return;
-      }
+/* ---------- ability filters ---------- */
+const AB=[
+ {id:"exert",   l:"⟳ Requires exerting",     re:/\{E\}\s*[-–—]/},
+ {id:"etb",     l:"Enters play / on-play",   re:/when you play this/i},
+ {id:"draw",    l:"Draws a card",            re:/draws?\s+(a|\d+)?\s*cards?/i},
+ {id:"topx",    l:"Looks at top X cards",    re:/look at the top \d+/i},
+ {id:"tutor",   l:"Searches your deck",      re:/search(es)?\s+your\s+deck/i},
+ {id:"peek",    l:"Sees opponent's hand",    re:/reveals?\s+(their|your)\s+hand|looks?\s+at\s+(their|your)\s+hand/i},
+ {id:"damage",  l:"Deals damage",            re:/deals?\s+.{0,15}damage/i},
+ // Rules 8.8.3 — Resist only reduces damage that is DEALT. Damage that is PUT
+ // or MOVED onto a character ignores Resist entirely (see also 1.9.2).
+ {id:"pierce",  l:"🗡️ Bypasses Resist",       re:/can't be reduced by Resist|(put|place)s?\s+(up to\s+)?\d+\s+damage counter|\bmove\s+(up to\s+)?\d+\s+damage[\s\S]{0,60}(opposing|opponent)/i},
+ {id:"banish",  l:"Banishes",                re:/banish/i},
+ {id:"heal",    l:"Removes damage",          re:/removes?\s+(up to\s+)?\d*\s*damage/i},
+ {id:"bounce",  l:"Returns to hand",         re:/(returns?|puts?)\s+.{0,25}(into|to)\s+(their|your|its)\s+hand/i},
+ {id:"discard", l:"Discards",                re:/discard/i},
+ {id:"lore",    l:"Gains bonus lore",        re:/gains?\s+\d+\s+lore/i},
+ {id:"noChal",  l:"Can't be challenged",     re:/can't be challenged/i},
+ // free plays / shift-for-free / ink discounts. "cost N or less" is a targeting
+ // clause, not a discount — the \d+\s*(\{I\})?\s*less shape excludes it.
+ {id:"cheap",   l:"Cost reduction",          re:/\bfor free\b|\bpays?\s+\d+\s*(\{I\})?\s*less\b|\bcosts?\s+\d+\s*(\{I\})?\s*less\b/i},
+ {id:"sing",    l:"Payoff for singing",      re:/sings?\s+a\s+song|whenever\s+.{0,40}\bsings\b/i},
+ {id:"chall",   l:"Stronger when challenging",re:/Challenger\s*\+/i},
+ {id:"shift",   l:"Has Shift (any variant)", fn:c=>/\bshift\b/i.test(c.kw.join(" "))||/\bShift\b/.test(c.text)},
+ {id:"tribal",  l:"Tribal boost",            fn:c=>c.tribal.length>0},
+ {id:"staple",  l:"★ Staples",               fn:c=>STAPLES.has(c.full)},
+ {id:"vanilla", l:"No rules text",           fn:c=>!c.text}
+];
+
+/* ===================== state ===================== */
+let CARDS=[], CLASSES=[], SETS=[], KWS=[];
+const S={ q:"", ab:new Set(), ink:new Set(), dual:false, type:new Set(), rar:new Set(),
+  kw:new Set(), cls:new Set(), set:"", inkwell:"any", sort:"name",
+  cost:[null,null], st:[null,null], wi:[null,null], lo:[null,null],
+  flounder:false, limit:150 };
+// Default format is Infinity: it's the widest pool, so nothing is hidden
+// unexpectedly on first load. Switch to Core to enforce set-9+ legality.
+let DECKS=loadJSON(K_DECKS,{cur:"Main",list:{Main:{fmt:"infinity",coco:null,cards:{}}}});
+let UI=loadJSON(K_UI,{});
+
+function loadJSON(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}}
+function saveJSON(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){toast("Storage full — deck not saved");return false}}
+function deck(){ if(!DECKS.list[DECKS.cur]) DECKS.cur=Object.keys(DECKS.list)[0]||"Main";
+  if(!DECKS.list[DECKS.cur]) DECKS.list[DECKS.cur]={fmt:"core",coco:null,cards:{}};
+  return DECKS.list[DECKS.cur]; }
+function saveDecks(){ saveJSON(K_DECKS,DECKS); }
+const $=id=>document.getElementById(id);
+const esc=s=>(s||"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+let toastT;
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),2200);}
+
+/* ===================== data ===================== */
+async function load(){
+  const ts=+(localStorage.getItem(K_TS)||0);
+  if(Date.now()-ts<TTL){
+    try{const raw=localStorage.getItem(K_CARDS);
+      if(raw){ CARDS=JSON.parse(raw); derive(); $("status").textContent=CARDS.length+" cards · cached"; return; }
     }catch(e){}
   }
   await fetchAll();
 }
 async function fetchAll(){
-  setStatus("Fetching set list…");
-  const setsRes = await fetchJSON(`${API}/sets`);
-  const sets = (setsRes.results||[]).filter(s=>s.code!=="[Coconut]");
-  let done=0, idx=0; const results=[];
+  $("status").textContent="fetching sets…";
+  const sets=(await getJSON(API+"/sets")).results.filter(s=>s.code!=="[Coconut]");
+  const raw=[]; let done=0,i=0;
   async function worker(){
-    while(idx<sets.length){
-      const s = sets[idx++];
-      try{
-        const cards = await fetchJSON(`${API}/sets/${encodeURIComponent(s.code)}/cards`);
-        (Array.isArray(cards)?cards:[]).forEach(c=>results.push(trimCard(c)));
-      }catch(e){ console.warn("set fetch failed",s.code,e); }
-      done++; setStatus(`Loading… ${done}/${sets.length} sets`); setProgress(done/sets.length*100);
-      await sleep(120); // respect Lorcast rate-limit guidance
+    while(i<sets.length){
+      const s=sets[i++];
+      try{ const cs=await getJSON(API+"/sets/"+encodeURIComponent(s.code)+"/cards");
+           if(Array.isArray(cs)) raw.push(...cs); }catch(e){}
+      $("status").textContent="loading "+(++done)+"/"+sets.length;
+      await new Promise(r=>setTimeout(r,110)); // Lorcast asks 50–100ms between calls
     }
   }
-  await Promise.all(Array.from({length:4}, worker));
-  ALL_CARDS = results; buildIndexes();
-  setStatus(`${ALL_CARDS.length.toLocaleString()} cards · fresh from Lorcast`);
-  setProgress(100);
-  try{
-    localStorage.setItem(CACHE_KEY, JSON.stringify(ALL_CARDS));
-    localStorage.setItem(CACHE_TS_KEY, String(Date.now()));
-  }catch(e){ console.warn("cache write failed (quota?)", e); }
+  await Promise.all([worker(),worker(),worker(),worker()]);
+  CARDS=collapse(raw); derive();
+  $("status").textContent=CARDS.length+" cards";
+  if(saveJSON(K_CARDS,CARDS)) localStorage.setItem(K_TS,String(Date.now()));
 }
-function trimCard(c){
-  return {
-    id:c.id, name:c.name, version:c.version||"", cost:c.cost, inkwell:!!c.inkwell, ink:c.ink,
-    type:c.type||[], classifications:c.classifications||[], text:c.text||"", keywords:c.keywords||[],
-    strength:c.strength, willpower:c.willpower, lore:c.lore, rarity:c.rarity,
-    illustrators:c.illustrators||[], collector_number:c.collector_number, flavor_text:c.flavor_text,
-    set_code:c.set?c.set.code:"", set_name:c.set?c.set.name:"",
-    img:c.image_uris&&c.image_uris.digital?c.image_uris.digital.normal:null,
-    imgLarge:c.image_uris&&c.image_uris.digital?c.image_uris.digital.large:null
-  };
-}
-function fetchJSON(u){ return fetch(u).then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); }); }
-function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
-function timeAgo(ts){ const s=Math.floor((Date.now()-ts)/1000);
-  if(s<60) return "just now"; if(s<3600) return Math.floor(s/60)+"m ago";
-  if(s<86400) return Math.floor(s/3600)+"h ago"; return Math.floor(s/86400)+"d ago"; }
-function setStatus(t){ document.getElementById("statusText").textContent=t; }
-function setProgress(p){ document.getElementById("loadFill").style.width=p+"%"; }
-function buildIndexes(){
-  INDEXES = {classifications:new Set(), keywords:new Set(), sets:new Map()};
-  ALL_CARDS.forEach(c=>{
-    (c.classifications||[]).forEach(x=>INDEXES.classifications.add(x));
-    (c.keywords||[]).forEach(k=>INDEXES.keywords.add(normKw(k)));
-    if(c.set_code) INDEXES.sets.set(c.set_code, c.set_name);
-  });
-}
-function normKw(k){ return k ? k.charAt(0).toUpperCase()+k.slice(1).toLowerCase() : k; }
+function getJSON(u){return fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})}
 
-/* ============================== QUERY PARSER ============================== */
-const FIELD_ALIASES = {
-  i:"ink", ink:"ink", c:"cost", cost:"cost", t:"type", type:"type", r:"rarity", rarity:"rarity",
-  s:"set", set:"set", keyword:"keyword", kw:"keyword", class:"class", cl:"class",
-  text:"text", e:"text", n:"name", name:"name", v:"version", version:"version",
-  iw:"inkwell", inkwell:"inkwell", st:"strength", strength:"strength",
-  wi:"willpower", willpower:"willpower", lo:"lore", lore:"lore"
-};
-function tokenize(str){
-  const raw = str.match(/\w+(?:>=|<=|!=|:|>|<|=)"(?:[^"\\]|\\.)*"|"(?:[^"\\]|\\.)*"|\S+/g) || [];
-  const out = [];
-  for(let t of raw){
-    let negate=false;
-    if(t[0]==='-'){ negate=true; t=t.slice(1); }
-    const kv = t.match(/^(\w+)(:|>=|<=|>|<|!=|=)(.*)$/s);
-    if(kv && FIELD_ALIASES[kv[1].toLowerCase()]){
-      let val = kv[3];
-      if(val.startsWith('"')&&val.endsWith('"')&&val.length>=2) val=val.slice(1,-1);
-      out.push({field:kv[1].toLowerCase(), op:kv[2], value:val.toLowerCase(), negate});
-      continue;
-    }
-    const lw = t.toLowerCase();
-    if(lw==="inkwell"||lw==="iw"){ out.push({field:"inkwell", op:":", value:"true", negate}); continue; }
-    if(lw==="vanilla"){ out.push({special:"vanilla", negate}); continue; }
-    if(lw==="or") continue;
-    let phrase = negate ? "-"+t : t;
-    if(phrase.startsWith('"')&&phrase.endsWith('"')&&phrase.length>=2) phrase=phrase.slice(1,-1);
-    out.push({fuzzy:phrase.toLowerCase()});
+/* Collapse reprints to one entry per unique name+version.
+   Prefers the original printing (lowest numbered set) for recognisable art.
+   Legality is the UNION across printings — if any printing is Core-legal the
+   card is playable in Core. */
+function collapse(raw){
+  const by=new Map();
+  for(const c of raw){
+    const full=c.version?c.name+" - "+c.version:c.name;
+    const setN=/^\d+$/.test(c.set&&c.set.code)?+c.set.code:999;
+    const prev=by.get(full);
+    const core=c.legalities&&c.legalities.core==="legal";
+    if(!prev){ by.set(full,{c,setN,core}); }
+    else{ prev.core=prev.core||core;
+          if(setN<prev.setN){ const keepCore=prev.core; by.set(full,{c,setN,core:keepCore||core}); } }
+  }
+  const out=[];
+  for(const [full,rec] of by){
+    const c=rec.c;
+    // Lorcast: `inks[]` is absent on ~1384 older cards, and scalar `ink` is null
+    // on 149 of 187 dual-ink cards. Neither alone is reliable.
+    const inks=(c.inks&&c.inks.length)?c.inks.slice():(c.ink?[c.ink]:[]);
+    const kw=(c.keywords||[]).map(k=>{const t=k.trim();return t.charAt(0).toUpperCase()+t.slice(1).toLowerCase()})
+      .map(k=>k==="Sing together"?"Sing Together":k);
+    const img=c.image_uris&&c.image_uris.digital?c.image_uris.digital:null;
+    out.push({
+      id:c.id, full, name:c.name, version:c.version||"", inks,
+      cost:c.cost==null?0:c.cost, inkwell:!!c.inkwell,
+      type:c.type||[], cls:c.classifications||[], text:c.text||"",
+      stext:strip(c.text||""), kw,
+      st:c.strength, wi:c.willpower, lo:c.lore, rar:c.rarity||"",
+      cn:c.collector_number||"", setc:(c.set&&c.set.code)||"", setn:(c.set&&c.set.name)||"",
+      flav:c.flavor_text||"", core:rec.core,
+      img:img?img.normal:null, imgL:img?img.large:null, tribal:[]
+    });
   }
   return out;
 }
-function cardMatchesQuery(card, tokens){
-  for(const tok of tokens){
-    if(tok.special==="vanilla"){
-      const isV = !card.text;
-      if(tok.negate ? isV : !isV) return false;
-      continue;
+/* Derive tribal boosts + facet lists. Tribal = "your <Classification> characters
+   gain/get/cost…" where the captured word is a REAL classification. Imperfect by
+   design (Rock Star Stitch boosts by cost, not tribe) — extend STAPLES-style if needed. */
+function derive(){
+  const cs=new Set(), sets=new Map(), kws=new Set();
+  CARDS.forEach(c=>{ c.cls.forEach(x=>cs.add(x)); c.kw.forEach(k=>kws.add(k)); if(c.setc) sets.set(c.setc,c.setn); });
+  CLASSES=[...cs].sort(); SETS=[...sets.entries()].sort((a,b)=>a[1].localeCompare(b[1]));
+  KWS=KEYWORDS.filter(k=>kws.has(k)).concat([...kws].filter(k=>!KEYWORDS.includes(k))).sort();
+  const clsSet=new Set(CLASSES);
+  const re=/\b(?:your|their)\s+(?:other\s+)?([A-Z][A-Za-z' ]{2,20}?)\s+characters?\s+(?:gain|get|cost|may|can|count)/g;
+  CARDS.forEach(c=>{
+    const found=new Set(); let m; re.lastIndex=0;
+    while((m=re.exec(c.stext))!==null){ const w=m[1].trim(); if(clsSet.has(w)) found.add(w); }
+    c.tribal=[...found];
+  });
+  // Precompute ability-filter membership ONCE. Without this, every keystroke
+  // would re-run 21 regexes across ~2,300 cards for each of 6 facet passes.
+  CARDS.forEach(c=>{
+    c.ab=new Set();
+    for(const f of AB){ if(f.fn?f.fn(c):f.re.test(c.stext)) c.ab.add(f.id); }
+  });
+}
+
+/* ===================== query parser ===================== */
+const ALIAS={i:"ink",ink:"ink",c:"cost",cost:"cost",t:"type",type:"type",r:"rarity",rarity:"rarity",
+ s:"set",set:"set",keyword:"keyword",kw:"keyword",class:"class",cl:"class",text:"text",e:"text",
+ n:"name",name:"name",v:"version",version:"version",iw:"inkwell",inkwell:"inkwell",
+ st:"strength",strength:"strength",wi:"willpower",willpower:"willpower",lo:"lore",lore:"lore"};
+function tokenize(str){
+  const raw=str.match(/\w+(?:>=|<=|!=|:|>|<|=)"(?:[^"\\]|\\.)*"|"(?:[^"\\]|\\.)*"|\S+/g)||[];
+  const out=[];
+  for(let t of raw){
+    let neg=false; if(t[0]==="-"){neg=true;t=t.slice(1);}
+    const kv=t.match(/^(\w+)(:|>=|<=|>|<|!=|=)([\s\S]*)$/);
+    if(kv&&ALIAS[kv[1].toLowerCase()]){
+      let v=kv[3]; if(v.startsWith('"')&&v.endsWith('"')&&v.length>1) v=v.slice(1,-1);
+      out.push({f:ALIAS[kv[1].toLowerCase()],op:kv[2],v:v.toLowerCase(),neg}); continue;
     }
-    if(tok.fuzzy!==undefined){
-      const hay=[card.name,card.version,card.text,card.flavor_text,(card.classifications||[]).join(" "),(card.type||[]).join(" "),card.ink].join(" ").toLowerCase();
-      if(!hay.includes(tok.fuzzy)) return false;
-      continue;
+    const lw=t.toLowerCase();
+    if(lw==="inkwell"||lw==="iw"){out.push({f:"inkwell",op:":",v:"true",neg});continue}
+    if(lw==="vanilla"){out.push({sp:"vanilla",neg});continue}
+    if(lw==="or")continue;
+    let p=neg?"-"+t:t; if(p.startsWith('"')&&p.endsWith('"')&&p.length>1)p=p.slice(1,-1);
+    out.push({fz:p.toLowerCase()});
+  }
+  return out;
+}
+function num(v,op,t){ if(v==null||isNaN(t))return false;
+  switch(op){case ":":case "=":return v===t;case ">":return v>t;case ">=":return v>=t;
+  case "<":return v<t;case "<=":return v<=t;case "!=":return v!==t;default:return true}}
+function fieldOK(c,f,op,v){
+  switch(f){
+    case "ink":return c.inks.some(x=>x.toLowerCase()===v)||(v==="dual"&&c.inks.length>1);
+    case "cost":return num(c.cost,op,parseFloat(v));
+    case "strength":return num(c.st,op,parseFloat(v));
+    case "willpower":return num(c.wi,op,parseFloat(v));
+    case "lore":return num(c.lo,op,parseFloat(v));
+    case "type":return c.type.some(t=>t.toLowerCase()===v);
+    case "rarity":return c.rar.toLowerCase().startsWith(v);
+    case "set":return c.setc.toLowerCase()===v||c.setn.toLowerCase().includes(v);
+    case "keyword":return c.kw.some(k=>k.toLowerCase()===v);
+    case "class":return c.cls.some(x=>x.toLowerCase()===v);
+    case "text":return c.text.toLowerCase().includes(v);
+    case "name":return c.name.toLowerCase().includes(v);
+    case "version":return c.version.toLowerCase().includes(v);
+    case "inkwell":return c.inkwell===true;
+    default:return true;
+  }
+}
+function qOK(c,toks){
+  for(const t of toks){
+    if(t.sp==="vanilla"){ const v=!c.text; if(t.neg?v:!v)return false; continue; }
+    if(t.fz!==undefined){
+      const hay=(c.full+" "+c.text+" "+c.flav+" "+c.cls.join(" ")+" "+c.type.join(" ")+" "+c.inks.join(" ")).toLowerCase();
+      if(!hay.includes(t.fz))return false; continue;
     }
-    const field = FIELD_ALIASES[tok.field];
-    if(!field) continue;
-    const ok = matchField(card, field, tok.op, tok.value);
-    if(tok.negate ? ok : !ok) return false;
+    const ok=fieldOK(c,t.f,t.op,t.v);
+    if(t.neg?ok:!ok)return false;
   }
   return true;
 }
-function matchField(card, field, op, value){
-  switch(field){
-    case "ink": return (card.ink||"").toLowerCase()===value || (value==="colorless" && !card.ink);
-    case "cost": return numOp(card.cost, op, parseFloat(value));
-    case "strength": return numOp(card.strength, op, parseFloat(value));
-    case "willpower": return numOp(card.willpower, op, parseFloat(value));
-    case "lore": return numOp(card.lore, op, parseFloat(value));
-    case "type": return (card.type||[]).some(t=>t.toLowerCase()===value);
-    case "rarity": return (card.rarity||"").toLowerCase().startsWith(value);
-    case "set": return (card.set_code||"").toLowerCase()===value || (card.set_name||"").toLowerCase().includes(value);
-    case "keyword": return (card.keywords||[]).some(k=>k.toLowerCase()===value);
-    case "class": return (card.classifications||[]).some(c=>c.toLowerCase()===value);
-    case "text": return (card.text||"").toLowerCase().includes(value);
-    case "name": return (card.name||"").toLowerCase().includes(value);
-    case "version": return (card.version||"").toLowerCase().includes(value);
-    case "inkwell": return card.inkwell===true;
-    default: return true;
-  }
-}
-function numOp(v, op, t){
-  if(v===null||v===undefined||isNaN(t)) return false;
-  switch(op){ case ":": case "=": return v===t; case ">": return v>t; case ">=": return v>=t;
-    case "<": return v<t; case "<=": return v<=t; case "!=": return v!==t; default: return true; }
-}
 
-/* ============================== SYNERGY SCORING ==============================
-   Ink is deliberately NOT scored. Points come from:
-     · +2 per shared classification, times how often it appears in your deck
-     · +2 per shared keyword ability, times how often it appears in your deck
-     · +4 for matching your Coconut's specific hook (see COCONUT_LEADERS.synergy)
----------------------------------------------------------------------------- */
-function buildDeckSignature(){
-  const classCounts={}, kwCounts={};
-  Object.keys(deck.cards).forEach(id=>{
-    const c = ALL_CARDS.find(x=>x.id===id); if(!c) return;
-    (c.classifications||[]).forEach(cl=>classCounts[cl]=(classCounts[cl]||0)+1);
-    (c.keywords||[]).forEach(k=>{ const n=normKw(k); kwCounts[n]=(kwCounts[n]||0)+1; });
-  });
-  return {classCounts, kwCounts, leader: COCONUT_LEADERS.find(l=>l.cn===deck.leader) || null};
-}
-function synergyScore(card, sig){
-  let score = 0;
-  (card.classifications||[]).forEach(cl=>{ if(sig.classCounts[cl]) score += 2*sig.classCounts[cl]; });
-  (card.keywords||[]).forEach(k=>{ const n=normKw(k); if(sig.kwCounts[n]) score += 2*sig.kwCounts[n]; });
-  const s = sig.leader && sig.leader.synergy;
-  if(s){
-    if(s.classFocus && (card.classifications||[]).includes(s.classFocus)) score += 4;
-    if(s.typeFocus && (card.type||[]).includes(s.typeFocus)) score += 4;
-    if(s.keywordFocus && (card.keywords||[]).some(k=>normKw(k)===s.keywordFocus)) score += 4;
-    if(s.nameRe && s.nameRe.test(card.name||"")) score += 4;
-    if(s.textRe && s.textRe.test(card.text||"")) score += 4;
-    if(s.vanilla && !card.text && (card.type||[]).includes("Character")) score += 4;
-    if(s.costMax!=null && card.cost!=null && card.cost<=s.costMax) score += 4;
-    if(s.costMin!=null && card.cost!=null && card.cost>=s.costMin) score += 4;
-    if(s.strengthMin!=null && card.strength!=null && card.strength>=s.strengthMin) score += 4;
-    if(s.loreMin!=null && card.lore!=null && card.lore>=s.loreMin) score += 4;
-  }
-  return score;
-}
+/* ===================== filtering ===================== */
+function abOK(c,id){ return c.ab?c.ab.has(id):false; }
+function legalOK(c){ const f=deck().fmt; return f==="core"?c.core:true; }
 
-/* ============================== FILTER PIPELINE ============================== */
-function getFilteredCards(){
-  const q = document.getElementById("queryInput").value.trim();
-  const tokens = q ? tokenize(q) : [];
-  const num = id => parseFloat(document.getElementById(id).value);
-  const costMin=num("costMin"), costMax=num("costMax");
-  const stMin=num("stMin"), stMax=num("stMax");
-  const wiMin=num("wiMin"), wiMax=num("wiMax");
-  const loMin=num("loMin"), loMax=num("loMax");
-  const inkwellSel = document.getElementById("inkwellSel").value;
-  const setSel = document.getElementById("setSel").value;
-
-  let out = ALL_CARDS.filter(card=>{
-    if(activeInk.size && !activeInk.has(card.ink||"Colorless")) return false;
-    if(activeType.size && !(card.type||[]).some(t=>activeType.has(t))) return false;
-    if(activeRarity.size && !activeRarity.has(card.rarity)) return false;
-    if(activeKeywords.size && !(card.keywords||[]).some(k=>activeKeywords.has(normKw(k)))) return false;
-    if(activeClass.size && !(card.classifications||[]).some(c=>activeClass.has(c))) return false;
-    if(setSel && card.set_code!==setSel) return false;
-    if(!isNaN(costMin) && card.cost<costMin) return false;
-    if(!isNaN(costMax) && card.cost>costMax) return false;
-    if(!isNaN(stMin) && !(card.strength>=stMin)) return false;
-    if(!isNaN(stMax) && !(card.strength<=stMax)) return false;
-    if(!isNaN(wiMin) && !(card.willpower>=wiMin)) return false;
-    if(!isNaN(wiMax) && !(card.willpower<=wiMax)) return false;
-    if(!isNaN(loMin) && !(card.lore>=loMin)) return false;
-    if(!isNaN(loMax) && !(card.lore<=loMax)) return false;
-    if(inkwellSel==="yes" && !card.inkwell) return false;
-    if(inkwellSel==="no" && card.inkwell) return false;
-
-    if(activeAbilityFilters.size){
-      // Anti-meta is a hard EXCLUSION, applied on top of the OR-group.
-      if(activeAbilityFilters.has("antimeta") && isMeta(card)) return false;
-      const others = [...activeAbilityFilters].filter(x=>x!=="antimeta");
-      if(others.length){
-        let any=false;
-        for(const fid of others){
-          const f = ABILITY_FILTERS.find(x=>x.id===fid); if(!f) continue;
-          if(f.special==="vanilla"){ if(!card.text) any=true; }
-          else if(f.re && f.re.test(card.text||"")) any=true;
-        }
-        if(!any) return false;
-      }
-    }
-    if(tokens.length && !cardMatchesQuery(card, tokens)) return false;
+// `skip` lets facet counts ignore one dimension (standard faceted search).
+function filter(skip){
+  const toks=S.q.trim()?tokenize(S.q):[];
+  const inkSel=[...S.ink];
+  return CARDS.filter(c=>{
+    if(!legalOK(c))return false;
+    if(S.flounder) return c.name===FLOUNDER.n&&c.version===FLOUNDER.v;
+    // STRICT ink: card's inks must be a SUBSET of the selection, so picking
+    // Amber+Emerald never surfaces an Amber/Steel dual.
+    if(skip!=="ink"&&inkSel.length&&!(c.inks.length&&c.inks.every(x=>S.ink.has(x))))return false;
+    if(skip!=="ink"&&S.dual&&c.inks.length<2)return false;
+    if(skip!=="type"&&S.type.size&&!c.type.some(t=>S.type.has(t)))return false;
+    if(skip!=="rar"&&S.rar.size&&!S.rar.has(c.rar))return false;
+    if(skip!=="kw"&&S.kw.size&&!c.kw.some(k=>S.kw.has(k)))return false;
+    if(skip!=="cls"&&S.cls.size&&!c.cls.some(x=>S.cls.has(x)))return false;
+    if(S.set&&c.setc!==S.set)return false;
+    if(S.inkwell==="yes"&&!c.inkwell)return false;
+    if(S.inkwell==="no"&&c.inkwell)return false;
+    if(S.cost[0]!=null&&c.cost<S.cost[0])return false;
+    if(S.cost[1]!=null&&c.cost>S.cost[1])return false;
+    if(S.st[0]!=null&&!(c.st>=S.st[0]))return false;
+    if(S.st[1]!=null&&!(c.st<=S.st[1]))return false;
+    if(S.wi[0]!=null&&!(c.wi>=S.wi[0]))return false;
+    if(S.wi[1]!=null&&!(c.wi<=S.wi[1]))return false;
+    if(S.lo[0]!=null&&!(c.lo>=S.lo[0]))return false;
+    if(S.lo[1]!=null&&!(c.lo<=S.lo[1]))return false;
+    if(skip!=="ab"&&S.ab.size){ for(const id of S.ab) if(!abOK(c,id))return false; }
+    if(toks.length&&!qOK(c,toks))return false;
     return true;
   });
-
-  if(synergyMode){
-    const sig = buildDeckSignature();
-    out = out.filter(c=>!deck.cards[c.id])
-             .map(c=>({c, s:synergyScore(c,sig)}))
-             .filter(x=>x.s>0)
-             .sort((a,b)=>b.s-a.s || a.c.name.localeCompare(b.c.name))
-             .map(x=>x.c);
-    return out;
-  }
-  return out;
 }
-function sortCards(cards){
-  if(synergyMode) return applyFlounderPin(cards);
-  const mode = document.getElementById("sortSelect").value;
-  const a = cards.slice();
-  switch(mode){
-    case "cost": a.sort((x,y)=>(x.cost-y.cost)||x.name.localeCompare(y.name)); break;
-    case "costdesc": a.sort((x,y)=>(y.cost-x.cost)||x.name.localeCompare(y.name)); break;
-    case "set": a.sort((x,y)=>(x.set_code||"").localeCompare(y.set_code||"")||(parseInt(x.collector_number)-parseInt(y.collector_number))); break;
-    default: a.sort((x,y)=>x.name.localeCompare(y.name)||(x.version||"").localeCompare(y.version||"")); break;
-  }
-  return applyFlounderPin(a);
-}
-function isFlounder(c){ return c.name===FLOUNDER.name && c.version===FLOUNDER.version; }
-function applyFlounderPin(arr){
-  if(!flounderMode) return arr;
-  const pin = arr.filter(isFlounder), rest = arr.filter(c=>!isFlounder(c));
-  return pin.concat(rest);
+function sortCards(a){
+  const x=a.slice();
+  if(S.sort==="cost")x.sort((p,q)=>p.cost-q.cost||p.full.localeCompare(q.full));
+  else if(S.sort==="costdesc")x.sort((p,q)=>q.cost-p.cost||p.full.localeCompare(q.full));
+  else if(S.sort==="set")x.sort((p,q)=>p.setc.localeCompare(q.setc)||(parseInt(p.cn)||0)-(parseInt(q.cn)||0));
+  else x.sort((p,q)=>p.full.localeCompare(q.full));
+  return x;
 }
 
-/* ============================== RENDERING ============================== */
-function renderResults(){
-  const sig = synergyMode ? buildDeckSignature() : null;
-  const cards = sortCards(getFilteredCards());
-  const grid = document.getElementById("resultsGrid");
-  let label = `<b>${cards.length.toLocaleString()}</b> card${cards.length===1?"":"s"}`;
-  if(synergyMode) label += " · sorted by synergy with your deck";
-  if(flounderMode) label += " · 🐠 Flounder pinned to top";
-  document.getElementById("resultsCount").innerHTML = label;
-
-  if(!cards.length){
-    grid.innerHTML = `<div class="empty" style="grid-column:1/-1;"><span class="big">🫧</span>${
-      synergyMode ? "No synergy suggestions yet — add a card to your deck or pick a Coconut first." : "Nothing matches. Try loosening a filter."
-    }</div>`;
-    return;
-  }
-  const MAX = 300, slice = cards.slice(0,MAX);
-  grid.innerHTML = slice.map(c=>cardTile(c,sig)).join("") +
-    (cards.length>MAX ? `<div class="empty" style="grid-column:1/-1;">…and ${(cards.length-MAX).toLocaleString()} more. Narrow your search to see them.</div>` : "");
-  grid.querySelectorAll(".card").forEach(el=>{
-    el.addEventListener("click", ()=>{
-      addToDeck(el.dataset.id); renderDeck();
-      el.classList.add("just-added"); setTimeout(()=>el.classList.remove("just-added"),500);
-      renderResults();
-    });
-    const info = el.querySelector(".infobtn");
-    if(info) info.addEventListener("click", e=>{ e.stopPropagation(); openModal(el.dataset.id); });
+/* ===================== render: chips + pills ===================== */
+function renderChips(){
+  const base=filter("ab");
+  $("chips").innerHTML=AB.map(f=>{
+    const n=base.reduce((s,c)=>s+(abOK(c,f.id)?1:0),0);
+    return `<button class="chip${S.ab.has(f.id)?" on":""}" data-ab="${f.id}"><span>${f.l}</span><span class="n">${n}</span></button>`;
+  }).join("");
+  $("chips").querySelectorAll("[data-ab]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.ab; S.ab.has(id)?S.ab.delete(id):S.ab.add(id); S.limit=150; render();
   });
 }
-function cardTile(c, sig){
-  const inDeck = deck.cards[c.id];
-  const img = c.img
-    ? `<img src="${c.img}" loading="lazy" alt="${esc(c.name)}">`
-    : `<div class="placeholder-card"><span class="pcicon">🎴</span><span class="pcname">${esc(c.name)}</span></div>`;
-  return `<div class="card" data-id="${c.id}" title="Click to add to deck">
-    ${isMeta(c)?`<div class="metabadge">META</div>`:""}
-    <button class="infobtn" title="Details">ⓘ</button>
-    ${inDeck?`<div class="indeck">×${inDeck}</div>`:""}
-    ${sig?`<div class="synergybadge">🧩 ${synergyScore(c,sig)}</div>`:""}
+function renderPills(){
+  const f=$("sfield"), inp=$("q");
+  f.querySelectorAll(".pill").forEach(p=>p.remove());
+  const add=(txt,kind,val,style)=>{
+    const d=document.createElement("span");
+    d.className="pill"+(kind==="ink"?" ink":""); if(style)d.style.color=style;
+    d.innerHTML=`<span class="pt">${esc(txt)}</span><button class="x" data-k="${kind}" data-v="${esc(val)}">×</button>`;
+    f.insertBefore(d,inp);
+  };
+  S.ab.forEach(id=>{const a=AB.find(x=>x.id===id); if(a) add(a.l,"ab",id);});
+  S.ink.forEach(i=>add(i,"ink",i,INKHEX[i]));
+  if(S.dual) add("Dual Ink","dual","1");
+  S.type.forEach(t=>add(t,"type",t));
+  S.rar.forEach(r=>add(r.replace("_"," "),"rar",r));
+  S.kw.forEach(k=>add(k,"kw",k));
+  S.cls.forEach(c=>add(c,"cls",c));
+  if(S.set){const s=SETS.find(x=>x[0]===S.set); add(s?s[1]:S.set,"set",S.set);}
+  if(S.inkwell!=="any") add(S.inkwell==="yes"?"Inkable":"Not inkable","inkwell","");
+  if(S.cost[0]!=null||S.cost[1]!=null) add("Cost "+(S.cost[0]??"")+"–"+(S.cost[1]??""),"cost","");
+  if(S.flounder) add("🐠 Flounder only","flounder","");
+  f.querySelectorAll(".x").forEach(b=>b.onclick=e=>{
+    e.stopPropagation(); const k=b.dataset.k,v=b.dataset.v;
+    if(k==="ab")S.ab.delete(v); else if(k==="ink")S.ink.delete(v);
+    else if(k==="dual")S.dual=false; else if(k==="type")S.type.delete(v);
+    else if(k==="rar")S.rar.delete(v); else if(k==="kw")S.kw.delete(v);
+    else if(k==="cls")S.cls.delete(v); else if(k==="set")S.set="";
+    else if(k==="inkwell")S.inkwell="any"; else if(k==="cost")S.cost=[null,null];
+    else if(k==="flounder"){S.flounder=false;$("fbtn").classList.remove("on");}
+    S.limit=150; render();
+  });
+}
+
+/* ===================== render: sidebar ===================== */
+function sec(id,title,body,cnt,open){
+  return `<details class="sec" id="sec-${id}"${open?" open":""}><summary>${title}${cnt?`<span class="cnt">${cnt}</span>`:""}</summary><div class="secbody">${body}</div></details>`;
+}
+function renderSide(){
+  const cap=FMT[deck().fmt].inkCap;
+  const inkBase=filter("ink");
+  const inkCounts={}; INKS.forEach(i=>inkCounts[i]=inkBase.reduce((s,c)=>s+(c.inks.includes(i)?1:0),0));
+  const inkBody=`<div class="inks">${
+    INKS.map(i=>`<button class="ichip${S.ink.has(i)?" on":""}" data-ink="${i}">${i}</button>`).join("")
+  }<button class="ichip dual${S.dual?" on":""}" data-dual="1">Dual Ink</button></div>
+  <div class="inkcap">${S.ink.size}/${cap} inks · ${FMT[deck().fmt].label} allows ${cap}${S.ink.size>cap?" — over limit":""}</div>`;
+
+  const typeBase=filter("type");
+  const TYPES=["Character","Action","Item","Location","Song"];
+  const typeBody=`<div class="inks">${TYPES.map(t=>{
+    const n=typeBase.reduce((s,c)=>s+(c.type.includes(t)?1:0),0);
+    return `<button class="ichip${S.type.has(t)?" on":""}" data-type="${t}">${t} <span style="opacity:.6">${n}</span></button>`;
+  }).join("")}</div>`;
+
+  const rarBase=filter("rar");
+  const RARS=["Common","Uncommon","Rare","Super_rare","Epic","Legendary","Enchanted","Iconic","Promo"];
+  const rarBody=`<div class="list">${RARS.map(r=>{
+    const n=rarBase.reduce((s,c)=>s+(c.rar===r?1:0),0);
+    return `<label class="${n?"":"zero"}"><input type="checkbox" data-rar="${r}"${S.rar.has(r)?" checked":""}><span class="lb">${r.replace("_"," ")}</span><span class="lc">${n}</span></label>`;
+  }).join("")}</div>`;
+
+  const kwBase=filter("kw");
+  const kwBody=`<div class="list">${KWS.map(k=>{
+    const n=kwBase.reduce((s,c)=>s+(c.kw.includes(k)?1:0),0);
+    return `<label class="${n?"":"zero"}"><input type="checkbox" data-kw="${esc(k)}"${S.kw.has(k)?" checked":""}><span class="lb">${esc(k)}</span><span class="lc">${n}</span></label>`;
+  }).join("")}</div>`;
+
+  const clsBase=filter("cls");
+  const clsCounts=CLASSES.map(x=>[x,clsBase.reduce((s,c)=>s+(c.cls.includes(x)?1:0),0)])
+    .sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  const clsBody=`<div class="list">${clsCounts.map(([x,n])=>
+    `<label class="${n?"":"zero"}"><input type="checkbox" data-cls="${esc(x)}"${S.cls.has(x)?" checked":""}><span class="lb">${esc(x)}</span><span class="lc">${n}</span></label>`).join("")}</div>`;
+
+  const costBody=`<div class="rng"><input type="number" id="cMin" placeholder="min" value="${S.cost[0]??""}"> – <input type="number" id="cMax" placeholder="max" value="${S.cost[1]??""}"></div>`;
+  const statBody=`<div class="rng" style="margin-bottom:5px">St <input type="number" id="stMin" value="${S.st[0]??""}"> – <input type="number" id="stMax" value="${S.st[1]??""}"></div>
+    <div class="rng" style="margin-bottom:5px">Wi <input type="number" id="wiMin" value="${S.wi[0]??""}"> – <input type="number" id="wiMax" value="${S.wi[1]??""}"></div>
+    <div class="rng">Lo <input type="number" id="loMin" value="${S.lo[0]??""}"> – <input type="number" id="loMax" value="${S.lo[1]??""}"></div>`;
+  const miscBody=`<select id="iwSel" style="margin-bottom:6px">
+      <option value="any"${S.inkwell==="any"?" selected":""}>Inkable: any</option>
+      <option value="yes"${S.inkwell==="yes"?" selected":""}>Can be inked</option>
+      <option value="no"${S.inkwell==="no"?" selected":""}>Cannot be inked</option></select>
+    <select id="setSel"><option value="">All sets</option>${
+      SETS.map(([c,n])=>`<option value="${esc(c)}"${S.set===c?" selected":""}>${esc(n)}</option>`).join("")}</select>`;
+
+  // Ink section auto-collapses once you hit the format's ink cap.
+  const inkOpen=S.ink.size<cap;
+  $("side").innerHTML=
+    sec("ink","Ink",inkBody,S.ink.size?S.ink.size+" on":"",inkOpen)+
+    sec("type","Type",typeBody,S.type.size?S.type.size+" on":"",true)+
+    sec("cost","Cost",costBody,"",true)+
+    sec("kw","Keyword",kwBody,S.kw.size?S.kw.size+" on":"",false)+
+    sec("cls","Classification",clsBody,S.cls.size?S.cls.size+" on":"",false)+
+    sec("rar","Rarity",rarBody,S.rar.size?S.rar.size+" on":"",false)+
+    sec("stat","Strength / Willpower / Lore",statBody,"",false)+
+    sec("misc","Inkable & Set",miscBody,"",false);
+
+  const side=$("side");
+  side.querySelectorAll("[data-ink]").forEach(b=>b.onclick=()=>{
+    const v=b.dataset.ink;
+    if(S.ink.has(v))S.ink.delete(v);
+    else{ if(S.ink.size>=cap){toast(FMT[deck().fmt].label+" allows only "+cap+" inks");return;} S.ink.add(v); }
+    S.limit=150; render();
+  });
+  side.querySelector("[data-dual]").onclick=()=>{S.dual=!S.dual;S.limit=150;render()};
+  side.querySelectorAll("[data-type]").forEach(b=>b.onclick=()=>{
+    const v=b.dataset.type; S.type.has(v)?S.type.delete(v):S.type.add(v); S.limit=150; render()});
+  const cb=(sel,set)=>side.querySelectorAll(sel).forEach(i=>i.onchange=()=>{
+    const v=i.dataset.rar||i.dataset.kw||i.dataset.cls; i.checked?set.add(v):set.delete(v); S.limit=150; render()});
+  cb("[data-rar]",S.rar); cb("[data-kw]",S.kw); cb("[data-cls]",S.cls);
+  const bind=(id,fn)=>{const e=$(id); if(e)e.onchange=()=>{fn(e.value===""?null:+e.value);S.limit=150;render()}};
+  bind("cMin",v=>S.cost[0]=v); bind("cMax",v=>S.cost[1]=v);
+  bind("stMin",v=>S.st[0]=v); bind("stMax",v=>S.st[1]=v);
+  bind("wiMin",v=>S.wi[0]=v); bind("wiMax",v=>S.wi[1]=v);
+  bind("loMin",v=>S.lo[0]=v); bind("loMax",v=>S.lo[1]=v);
+  $("iwSel").onchange=e=>{S.inkwell=e.target.value;S.limit=150;render()};
+  $("setSel").onchange=e=>{S.set=e.target.value;S.limit=150;render()};
+}
+
+/* ===================== render: grid ===================== */
+function tile(c){
+  const q=deck().cards[c.full];
+  const egg=EGGS[c.full];
+  const tags=[];
+  if(egg) tags.push(`<span class="${egg.cls}">${egg.t}</span>`);
+  if(STAPLES.has(c.full)) tags.push(`<span>★ staple</span>`);
+  if(c.tribal.length) tags.push(`<span>▲ ${esc(c.tribal[0])}</span>`);
+  const img=c.img?`<img class="ci" src="${c.img}" loading="lazy" alt="${esc(c.full)}">`
+                 :`<div class="ph">${esc(c.full)}</div>`;
+  return `<div class="c" data-f="${esc(c.full)}">
+    ${tags.length?`<div class="tag">${tags.join("")}</div>`:""}
+    <button class="info" data-i="${esc(c.full)}" title="Details">i</button>
+    ${q?`<div class="q">×${q}</div>`:""}
     ${img}
-    <div class="meta"><div class="nm">${esc(c.name)}</div><div class="vv">${esc(c.version||"")}</div></div>
-  </div>`;
+    <div class="nm">${esc(c.name)}<i>${esc(c.version)}</i></div></div>`;
 }
-function esc(s){ return (s||"").replace(/[&<>"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
+function renderGrid(){
+  const all=sortCards(filter());
+  $("count").innerHTML=`<b>${all.length.toLocaleString()}</b> card${all.length===1?"":"s"}`;
+  const g=$("grid");
+  if(!all.length){ g.innerHTML=`<div class="empty">No cards match.</div>`; return; }
+  const show=all.slice(0,S.limit);
+  g.innerHTML=show.map(tile).join("")+
+    (all.length>S.limit?`<div class="more"><button class="sbtn" id="moreBtn">Show more (${(all.length-S.limit).toLocaleString()} left)</button></div>`:"");
+  g.querySelectorAll(".c").forEach(el=>{
+    const f=el.dataset.f;
+    const hit=el.querySelector(".ci")||el.querySelector(".ph");
+    if(hit) hit.onclick=()=>{ addCard(f); el.classList.add("added"); setTimeout(()=>el.classList.remove("added"),450); };
+  });
+  g.querySelectorAll(".info").forEach(b=>b.onclick=e=>{e.stopPropagation();openModal(b.dataset.i)});
+  const mb=$("moreBtn"); if(mb) mb.onclick=()=>{S.limit+=150;renderGrid()};
+}
 
-function openModal(id){
-  const c = ALL_CARDS.find(x=>x.id===id); if(!c) return;
-  const img = c.imgLarge||c.img;
-  document.getElementById("modalBox").innerHTML = `
-    <button class="closebtn" id="modalClose">✕</button>
-    ${img?`<img src="${img}" alt="${esc(c.name)}">`:`<div class="placeholder-card"><span class="pcicon">🎴</span><span class="pcname">${esc(c.name)}</span></div>`}
-    <div class="content">
+/* ===================== modal ===================== */
+function openModal(full){
+  const c=CARDS.find(x=>x.full===full); if(!c)return;
+  // Reverse lookup: which other cards NAME this one? Nobody else does this.
+  const refs=CARDS.filter(x=>x.full!==c.full&&x.stext.includes(c.name)).slice(0,14);
+  const shiftT=c.kw.some(k=>/shift/i.test(k))
+    ? CARDS.filter(x=>x.full!==c.full&&x.name===c.name&&x.type.includes("Character")) : [];
+  $("modal").innerHTML=`
+    <button class="mclose" id="mx">✕</button>
+    ${c.imgL?`<img src="${c.imgL}" alt="${esc(c.full)}">`:`<div class="ph">${esc(c.full)}</div>`}
+    <div class="mc">
       <h2>${esc(c.name)}</h2>
-      <div class="ver">${esc(c.version||"")} · ${esc(c.set_name)} #${esc(c.collector_number)} · ${esc(c.rarity)}</div>
-      <div class="statline">
-        <span>💧 ${c.cost}</span>
-        ${c.strength!=null?`<span>⚔️ ${c.strength}</span>`:""}
-        ${c.willpower!=null?`<span>🛡️ ${c.willpower}</span>`:""}
-        ${c.lore!=null?`<span>◆ ${c.lore}</span>`:""}
-        <span>${c.ink||"Colorless"}</span>
-        <span>${c.inkwell?"✅ inkable":"🚫 not inkable"}</span>
-      </div>
-      <div>
-        ${(c.classifications||[]).map(x=>`<span class="badge">${esc(x)}</span>`).join("")}
-        ${(c.keywords||[]).map(x=>`<span class="badge gold">${esc(x)}</span>`).join("")}
-        ${isMeta(c)?`<span class="badge meta">Meta staple (inkdecks, ${META_SNAPSHOT_DATE})</span>`:""}
-      </div>
-      <div class="text">${esc(c.text)||"(no rules text — this is a vanilla card)"}</div>
-      ${c.flavor_text?`<div class="flavor">"${esc(c.flavor_text)}"</div>`:""}
-      <div class="actions">
-        <button class="btn primary" id="addToDeckBtn">+ Add to deck</button>
-        <button class="btn" id="removeFromDeckBtn">− Remove</button>
-      </div>
+      <div class="v">${esc(c.version)} · ${esc(c.setn)} #${esc(c.cn)} · ${esc(c.rar.replace("_"," "))}</div>
+      <div class="st"><span>◈ ${c.cost}</span>${c.st!=null?`<span>⚔ ${c.st}</span>`:""}${c.wi!=null?`<span>🛡 ${c.wi}</span>`:""}${c.lo!=null?`<span>◆ ${c.lo}</span>`:""}
+        <span>${c.inks.join(" / ")}</span><span>${c.inkwell?"inkable":"not inkable"}</span><span>${c.core?"Core legal":"not Core legal"}</span></div>
+      <div>${c.cls.map(x=>`<span class="bdg">${esc(x)}</span>`).join("")}${c.kw.map(x=>`<span class="bdg g">${esc(x)}</span>`).join("")}
+        ${STAPLES.has(c.full)?`<span class="bdg g">★ staple</span>`:""}</div>
+      <div class="tx">${esc(c.text)||"(no rules text)"}</div>
+      ${c.flav?`<div class="fl">"${esc(c.flav)}"</div>`:""}
+      ${shiftT.length?`<div class="mrel"><b style="font-size:.76rem;color:var(--acc)">Shift targets — same name</b><div class="rl">${shiftT.map(x=>`<button data-go="${esc(x.full)}">${esc(x.version||x.name)}</button>`).join("")}</div></div>`:""}
+      ${refs.length?`<div class="mrel"><b style="font-size:.76rem;color:var(--acc)">Cards that name "${esc(c.name)}"</b><div class="rl">${refs.map(x=>`<button data-go="${esc(x.full)}">${esc(x.full)}</button>`).join("")}</div></div>`:""}
+      <div class="acts"><button class="sbtn" id="mAdd">+ Add to deck</button><button class="sbtn warn" id="mDel">− Remove</button></div>
     </div>`;
-  document.getElementById("modalBg").classList.add("open");
-  document.getElementById("modalClose").onclick = closeModal;
-  document.getElementById("addToDeckBtn").onclick = ()=>{ addToDeck(c.id); renderDeck(); renderResults(); };
-  document.getElementById("removeFromDeckBtn").onclick = ()=>{ removeFromDeck(c.id); renderDeck(); renderResults(); };
+  $("mbg").classList.add("open");
+  $("mx").onclick=closeModal;
+  $("mAdd").onclick=()=>{addCard(c.full)};
+  $("mDel").onclick=()=>{delCard(c.full)};
+  $("modal").querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>openModal(b.dataset.go));
 }
-function closeModal(){ document.getElementById("modalBg").classList.remove("open"); }
-document.getElementById("modalBg").addEventListener("click", e=>{ if(e.target.id==="modalBg") closeModal(); });
-document.addEventListener("keydown", e=>{ if(e.key==="Escape") closeModal(); });
+function closeModal(){$("mbg").classList.remove("open")}
+$("mbg").onclick=e=>{if(e.target.id==="mbg")closeModal()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
 
-/* ============================== FILTER UI ============================== */
-function buildFilterUI(){
-  const aw = document.getElementById("abilityChips");
-  aw.innerHTML = ABILITY_FILTERS.map(f=>`<div class="chip ${f.cls||""}" data-id="${f.id}" ${f.id==="antimeta"?`title="Hides the ${META_STAPLES.size} most-played Core Constructed staples (inkdecks snapshot, ${META_SNAPSHOT_DATE})"`:""}>${f.label}</div>`).join("");
-  aw.querySelectorAll(".chip").forEach(el=>{
-    el.onclick = ()=>{
-      const id = el.dataset.id;
-      activeAbilityFilters.has(id) ? activeAbilityFilters.delete(id) : activeAbilityFilters.add(id);
-      el.classList.toggle("on"); renderResults();
-    };
-  });
-
-  const iw = document.getElementById("inkChips");
-  iw.innerHTML = [...INK_COLORS,"Colorless"].map(i=>`<div class="chip ink-${i}" data-v="${i}">${i}</div>`).join("");
-  bindChips(iw, activeInk);
-
-  const tw = document.getElementById("typeChips");
-  tw.innerHTML = ["Character","Action","Item","Location","Song"].map(t=>`<div class="chip" data-v="${t}">${t}</div>`).join("");
-  bindChips(tw, activeType);
-
-  const rw = document.getElementById("rarityChips");
-  rw.innerHTML = ["Common","Uncommon","Rare","Super_rare","Epic","Legendary","Enchanted","Iconic","Promo"]
-    .map(r=>`<div class="chip" data-v="${r}">${r.replace("_"," ")}</div>`).join("");
-  bindChips(rw, activeRarity);
-
-  document.getElementById("synergyChip").onclick = function(){
-    synergyMode = !synergyMode; this.classList.toggle("on", synergyMode);
-    updateSynergyHint(); renderResults();
-  };
-
-  document.getElementById("flounderBtn").onclick = function(){
-    flounderMode = !flounderMode;
-    this.classList.toggle("on", flounderMode);
-    document.getElementById("flounderHint").innerHTML = flounderMode
-      ? `🐠 <b>On</b> — Flounder – Voice of Reason is pinned to the top of every result. Click again to release him.`
-      : `Jumps straight to <b>Flounder – Voice of Reason</b> and pins it to the top of every result.`;
-    if(flounderMode){
-      // make sure he's actually in the current result set
-      document.getElementById("queryInput").value = "";
-      clearAllFilterState();
-    }
-    renderResults();
-  };
-
-  ["queryInput","costMin","costMax","stMin","stMax","wiMin","wiMax","loMin","loMax","inkwellSel","setSel","sortSelect"]
-    .forEach(id=>{
-      const el=document.getElementById(id);
-      el.addEventListener("input", renderResults);
-      el.addEventListener("change", renderResults);
-    });
-
-  document.getElementById("clearFiltersBtn").onclick = ()=>{
-    document.getElementById("queryInput").value="";
-    clearAllFilterState();
-    renderResults();
-  };
-}
-function clearAllFilterState(){
-  activeAbilityFilters.clear(); activeInk.clear(); activeType.clear(); activeRarity.clear();
-  activeKeywords.clear(); activeClass.clear();
-  ["costMin","costMax","stMin","stMax","wiMin","wiMax","loMin","loMax"].forEach(id=>document.getElementById(id).value="");
-  document.getElementById("inkwellSel").value="any";
-  document.getElementById("setSel").value="";
-  document.querySelectorAll("#abilityChips .chip.on, #inkChips .chip.on, #typeChips .chip.on, #rarityChips .chip.on").forEach(c=>c.classList.remove("on"));
-  document.querySelectorAll("#keywordList input, #classList input").forEach(c=>c.checked=false);
-}
-function bindChips(wrap, set){
-  wrap.querySelectorAll(".chip").forEach(el=>{
-    el.onclick = ()=>{
-      const v = el.dataset.v;
-      set.has(v) ? set.delete(v) : set.add(v);
-      el.classList.toggle("on"); renderResults();
-    };
-  });
-}
-function updateSynergyHint(){
-  const el = document.getElementById("synergyHint");
-  const n = Object.keys(deck.cards).length;
-  const L = COCONUT_LEADERS.find(l=>l.cn===deck.leader);
-  if(!synergyMode){
-    el.innerHTML = `Scores each card: <b>+2</b> per shared classification and <b>+2</b> per shared keyword (× how often it appears in your deck), <b>+4</b> for matching your Coconut's hook. Ink is not scored.`;
-    return;
-  }
-  el.innerHTML = (n===0 && !L)
-    ? `Add a card or pick a Coconut to get suggestions.`
-    : `<b>On</b> — ranking against your ${n} deck card(s)${L?` + ${esc(L.name)}'s hook (<i>${esc(L.hookLabel)}</i>)`:""}.`;
-}
-function buildDynamicLists(){
-  const kw = document.getElementById("keywordList");
-  kw.innerHTML = [...INDEXES.keywords].sort().map(k=>`<label><input type="checkbox" data-v="${esc(k)}"> ${esc(k)}</label>`).join("");
-  kw.querySelectorAll("input").forEach(cb=>cb.onchange=()=>{ cb.checked?activeKeywords.add(cb.dataset.v):activeKeywords.delete(cb.dataset.v); renderResults(); });
-
-  const cl = document.getElementById("classList");
-  cl.innerHTML = [...INDEXES.classifications].sort().map(c=>`<label><input type="checkbox" data-v="${esc(c)}"> ${esc(c)}</label>`).join("");
-  cl.querySelectorAll("input").forEach(cb=>cb.onchange=()=>{ cb.checked?activeClass.add(cb.dataset.v):activeClass.delete(cb.dataset.v); renderResults(); });
-
-  const ss = document.getElementById("setSel"); const cur = ss.value;
-  ss.innerHTML = `<option value="">All sets</option>` +
-    [...INDEXES.sets.entries()].sort((a,b)=>a[1].localeCompare(b[1]))
-      .map(([code,name])=>`<option value="${esc(code)}">${esc(name)}</option>`).join("");
-  ss.value = cur;
-
-  const ls = document.getElementById("leaderSel");
-  ls.innerHTML = `<option value="">— none chosen —</option>` +
-    COCONUT_LEADERS.map(l=>`<option value="${l.cn}">${esc(l.name)} – "${esc(l.version)}" (${l.ink})</option>`).join("");
-  ls.value = deck.leader||"";
-}
-
-/* ============================== COCONUT TAB ============================== */
-function renderLeaders(){
-  const g = document.getElementById("leaderGrid");
-  g.innerHTML = COCONUT_LEADERS.map(l=>`
-    <div class="leader-card">
-      <div class="placeholder-card">
-        <span class="pcicon">🥥</span>
-        <span class="pcname">${esc(l.name)}</span>
-        <span class="pcver">"${esc(l.version)}"</span>
-        <span class="pctag">placeholder · digital-only card</span>
-      </div>
-      <div class="body">
-        <h4><span class="inkdot" style="background:${INK_HEX[l.ink]||"#888"}"></span>${esc(l.name)}</h4>
-        <div class="ver">"${esc(l.version)}" · ${l.ink}</div>
-        <div class="abil">${esc(l.text)}</div>
-        <button class="btn small" data-cn="${l.cn}" style="width:100%;">Use as deck anchor →</button>
-      </div>
-    </div>`).join("");
-  g.querySelectorAll("button[data-cn]").forEach(b=>{
-    b.onclick = ()=>{ setLeader(b.dataset.cn); document.querySelector('.tab-btn[data-tab="search"]').click(); };
-  });
-}
-
-/* ============================== DECK ============================== */
-function setLeader(cn){
-  deck.leader = cn||null; saveJSON(DECK_KEY, deck);
-  const ls=document.getElementById("leaderSel"); if(ls) ls.value = deck.leader||"";
-  renderDeck(); if(synergyMode) renderResults();
-}
-function addToDeck(id){ deck.cards[id]=(deck.cards[id]||0)+1; saveJSON(DECK_KEY,deck); }
-function removeFromDeck(id){ if(!deck.cards[id])return; deck.cards[id]--; if(deck.cards[id]<=0) delete deck.cards[id]; saveJSON(DECK_KEY,deck); }
+/* ===================== deck ===================== */
+function addCard(full){ const d=deck(); d.cards[full]=(d.cards[full]||0)+1; saveDecks(); renderDeck(); renderGrid(); }
+function delCard(full){ const d=deck(); if(!d.cards[full])return; d.cards[full]--; if(d.cards[full]<=0)delete d.cards[full]; saveDecks(); renderDeck(); renderGrid(); }
+function deckList(){ return Object.entries(deck().cards).map(([f,q])=>({c:CARDS.find(x=>x.full===f),q,f})).filter(x=>x.c); }
+function deckTotal(){ return Object.values(deck().cards).reduce((a,b)=>a+b,0); }
 
 function renderDeck(){
-  const ls = document.getElementById("leaderSel"); if(ls) ls.value = deck.leader||"";
-  const L = COCONUT_LEADERS.find(l=>l.cn===deck.leader);
+  const d=deck(), fmt=FMT[d.fmt], list=deckList(), total=deckTotal();
+  $("mtN").textContent=total;
+  const names=Object.keys(DECKS.list);
+  let h=`<h3>Deck</h3>
+    <div class="dkrow"><select id="dkSel">${names.map(n=>`<option${n===DECKS.cur?" selected":""}>${esc(n)}</option>`).join("")}</select>
+      <button class="sbtn" id="dkNew" title="New deck">+</button>
+      <button class="sbtn warn" id="dkDel" title="Delete deck">🗑</button></div>
+    <div class="prog"><i style="width:${Math.min(100,total/fmt.min*100)}%"></i></div>
+    <div class="stats">${total} / ${fmt.min} cards · ${fmt.label}</div>`;
 
-  document.getElementById("leaderBoxWrap").innerHTML = L ? `
-    <div class="leaderbox">
-      <div class="lname"><span class="inkdot" style="background:${INK_HEX[L.ink]||"#888"}"></span>${esc(L.name)}</div>
-      <div class="lver">"${esc(L.version)}" · ${L.ink}</div>
-      <div class="labil">${esc(L.text)}</div>
-      <div class="lmeta">Deck must include <b>${L.ink}</b> + up to 2 other inks · up to <b>4×</b> ${esc(L.name)} – ${esc(L.version)} · everything else singleton.</div>
-    </div>` : `<div class="hint" style="margin:8px 0 0;">No Coconut chosen — deck is a free-form 60-card list.</div>`;
-
-  const entries = Object.entries(deck.cards);
-  const total = entries.reduce((s,[,q])=>s+q,0);
-  document.getElementById("deckCountTab").textContent = total;
-  document.getElementById("deckProg").style.width = Math.min(100, total/60*100)+"%";
-
-  const warns = [];
-  if(L){
-    const offInk = new Set();
-    entries.forEach(([id])=>{ const c=ALL_CARDS.find(x=>x.id===id); if(c&&c.ink&&c.ink!==L.ink) offInk.add(c.ink); });
-    if(offInk.size>2) warns.push(`You're using ${offInk.size} inks besides ${L.ink} (${[...offInk].join(", ")}). Coconut allows your Coconut's ink + 2 others.`);
-    entries.forEach(([id,q])=>{
-      const c=ALL_CARDS.find(x=>x.id===id); if(!c) return;
-      const named = c.name===L.name && c.version===L.version;
-      if(named && q>4) warns.push(`"${fullName(c)}" ×${q} — your Coconut's named character caps at 4.`);
-      else if(!named && q>1) warns.push(`"${fullName(c)}" ×${q} — singleton: only your Coconut's named character may exceed 1 copy.`);
-    });
-  } else {
-    entries.forEach(([id,q])=>{ const c=ALL_CARDS.find(x=>x.id===id);
-      if(c&&q>4) warns.push(`"${fullName(c)}" ×${q} — max 4 copies in Constructed.`); });
+  if(d.fmt==="coconut"){
+    h+=`<h3>Coconut</h3><select id="cocoSel"><option value="">— none —</option>${
+      COCONUTS.map((c,i)=>`<option value="${i}"${String(d.coco)===String(i)?" selected":""}>${esc(c.n)} – ${esc(c.v)} (${c.i})</option>`).join("")}</select>`;
+    if(d.coco!==null&&d.coco!==""&&COCONUTS[d.coco]){
+      const co=COCONUTS[d.coco];
+      h+=`<div class="stats" style="background:#0a1424;border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:6px">
+        <b style="color:var(--gold)">${esc(co.n)} – ${esc(co.v)}</b><br>${esc(co.t)}</div>`;
+    }
   }
-  if(total>0 && total<60) warns.push(`${60-total} more card${60-total===1?"":"s"} needed to reach the 60-card minimum.`);
-  document.getElementById("deckWarnings").innerHTML = warns.length
-    ? warns.map(w=>`<div class="warn">⚠️ ${esc(w)}</div>`).join("")
-    : (total>0 ? `<div class="ok">✓ No rules issues detected.</div>` : "");
 
-  const list = document.getElementById("deckList");
-  if(!entries.length){ list.innerHTML = `<div class="empty" style="padding:22px 8px;">Click any card in the results to add it.</div>`; updateSynergyHint(); return; }
-  list.innerHTML = entries.map(([id,q])=>{
-    const c = ALL_CARDS.find(x=>x.id===id); if(!c) return "";
-    return `<div class="deckrow">
-      <div class="l"><span class="qty">${q}×</span><span class="nm">${esc(c.name)}${c.version?` <span style="color:var(--muted)">${esc(c.version)}</span>`:""}</span></div>
-      <button class="btn small" data-id="${id}">−</button></div>`;
-  }).join("");
-  list.querySelectorAll("button[data-id]").forEach(b=>{
-    b.onclick = ()=>{ removeFromDeck(b.dataset.id); renderDeck(); if(synergyMode) renderResults(); else renderResults(); };
+  // stats
+  if(total){
+    const curve=[0,0,0,0,0,0,0,0]; let inkable=0; const inkCount={}; const types={};
+    list.forEach(({c,q})=>{
+      curve[Math.min(7,c.cost)]+=q; if(c.inkwell)inkable+=q;
+      c.inks.forEach(i=>inkCount[i]=(inkCount[i]||0)+q);
+      c.type.forEach(t=>types[t]=(types[t]||0)+q);
+    });
+    const mx=Math.max(...curve,1);
+    h+=`<h3>Stats</h3>
+      <div class="curve">${curve.map(v=>`<div style="height:${v/mx*100}%"><b>${v||""}</b></div>`).join("")}</div>
+      <div class="curvex">${["0","1","2","3","4","5","6","7+"].map(l=>`<div>${l}</div>`).join("")}</div>
+      <div class="inkbar">${Object.entries(inkCount).map(([i,n])=>`<i style="width:${n/Math.max(1,Object.values(inkCount).reduce((a,b)=>a+b,0))*100}%;background:${INKHEX[i]||"#666"}"></i>`).join("")}</div>
+      <div class="stats">Inkable ${Math.round(inkable/total*100)}% (${inkable}) · ${Object.entries(types).map(([t,n])=>t+" "+n).join(" · ")}</div>`;
+  }
+
+  // warnings
+  const w=[];
+  const inksUsed=new Set(); list.forEach(({c})=>c.inks.forEach(i=>inksUsed.add(i)));
+  if(inksUsed.size>fmt.inkCap) w.push(`${inksUsed.size} inks used (${[...inksUsed].join(", ")}) — ${fmt.label} allows ${fmt.inkCap}.`);
+  const coco=d.fmt==="coconut"&&d.coco!==null&&COCONUTS[d.coco]?COCONUTS[d.coco]:null;
+  if(coco&&!inksUsed.has(coco.i)&&total) w.push(`Your Coconut is ${coco.i} — the deck must include ${coco.i} cards.`);
+  list.forEach(({c,q})=>{
+    const named=coco&&c.name===coco.n&&c.version===coco.v;
+    const cap=named?4:fmt.max;
+    if(q>cap) w.push(`"${c.full}" ×${q} — max ${cap}${d.fmt==="coconut"&&!named?" (singleton)":""}.`);
+    if(!c.core&&d.fmt==="core") w.push(`"${c.full}" is not Core legal.`);
   });
-  updateSynergyHint();
+  if(total&&total<fmt.min) w.push(`${fmt.min-total} more card${fmt.min-total===1?"":"s"} to reach the ${fmt.min}-card minimum.`);
+  h+=`<div class="warns">${w.length?w.slice(0,8).map(x=>`<div class="wn">⚠ ${esc(x)}</div>`).join(""):(total?`<div class="okmsg">✓ No rules issues.</div>`:"")}</div>`;
+
+  h+=`<div class="acts">
+      <button class="sbtn" id="dkHand">🎴 Sample hand</button>
+      <button class="sbtn" id="dkCopy">📋 Copy</button>
+      <button class="sbtn warn" id="dkClear">Clear</button></div>
+    <div id="handBox"></div>`;
+
+  h+=`<div class="dlist">${list.sort((a,b)=>a.c.cost-b.c.cost||a.f.localeCompare(b.f)).map(({c,q,f})=>
+      `<div class="dl"><span class="qq">${q}×</span><span class="nn" data-open="${esc(f)}">${esc(c.name)} <span style="color:var(--dim)">${esc(c.version)}</span></span>
+       <button data-add="${esc(f)}">+</button><button data-sub="${esc(f)}">−</button></div>`).join("")||
+      `<div class="empty" style="padding:18px 6px">Click a card to add it.</div>`}</div>`;
+
+  $("deckPanel").innerHTML=h;
+
+  $("dkSel").onchange=e=>{DECKS.cur=e.target.value;saveDecks();S.limit=150;render()};
+  $("dkNew").onclick=()=>{const n=prompt("Deck name:","Deck "+(names.length+1));
+    if(n&&!DECKS.list[n]){DECKS.list[n]={fmt:d.fmt,coco:null,cards:{}};DECKS.cur=n;saveDecks();render()}};
+  $("dkDel").onclick=()=>{if(names.length<2){toast("Keep at least one deck");return;}
+    if(confirm("Delete deck \""+DECKS.cur+"\"?")){delete DECKS.list[DECKS.cur];DECKS.cur=Object.keys(DECKS.list)[0];saveDecks();render()}};
+  const cs=$("cocoSel"); if(cs)cs.onchange=e=>{d.coco=e.target.value===""?null:+e.target.value;saveDecks();renderDeck()};
+  $("dkClear").onclick=()=>{if(confirm("Clear all cards from this deck?")){d.cards={};saveDecks();render()}};
+  $("dkCopy").onclick=()=>{navigator.clipboard.writeText(deckText()).then(()=>toast("Deck list copied"),()=>toast("Copy failed"))};
+  $("dkHand").onclick=sampleHand;
+  $("deckPanel").querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>addCard(b.dataset.add));
+  $("deckPanel").querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>delCard(b.dataset.sub));
+  $("deckPanel").querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openModal(b.dataset.open));
 }
-function deckAsText(){
-  const lines = Object.entries(deck.cards).map(([id,q])=>{
-    const c = ALL_CARDS.find(x=>x.id===id); return c ? `${q} ${fullName(c)}` : null;
-  }).filter(Boolean);
-  const L = COCONUT_LEADERS.find(l=>l.cn===deck.leader);
-  if(L) lines.unshift(`[Coconut] ${L.name} - "${L.version}" (${L.ink})`, `Ability: ${L.text}`, "");
+function deckText(){
+  const d=deck(), lines=[];
+  if(d.fmt==="coconut"&&d.coco!=null&&COCONUTS[d.coco]) lines.push("[Coconut] "+COCONUTS[d.coco].n+" - "+COCONUTS[d.coco].v,"");
+  deckList().sort((a,b)=>a.c.cost-b.c.cost).forEach(({c,q})=>lines.push(q+" "+c.full));
   return lines.join("\n");
 }
+function sampleHand(){
+  const pool=[]; deckList().forEach(({c,q})=>{for(let i=0;i<q;i++)pool.push(c)});
+  if(pool.length<7){toast("Need at least 7 cards");return}
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  const hand=pool.slice(0,7), ink=hand.filter(c=>c.inkwell).length;
+  $("handBox").innerHTML=`<div class="stats" style="margin-top:8px">Opening 7 · ${ink} inkable${ink<3?" — risky, consider mulligan":""}</div>
+    <div class="hand">${hand.map(c=>c.img?`<img src="${c.img}" title="${esc(c.full)}">`:`<div class="ph" style="font-size:.6rem">${esc(c.name)}</div>`).join("")}</div>`;
+}
 
-/* ============================== TABS / WIRING ============================== */
-document.querySelectorAll(".tab-btn").forEach(b=>{
-  b.addEventListener("click", ()=>{
-    document.querySelectorAll(".tab-btn").forEach(x=>x.classList.remove("active"));
-    document.querySelectorAll(".tabpanel").forEach(p=>p.classList.remove("active"));
-    b.classList.add("active");
-    document.getElementById("tab-"+b.dataset.tab).classList.add("active");
+/* ---------- share / import ---------- */
+function encodeDeck(){
+  const d=deck();
+  const parts=deckList().map(({c,q})=>`${c.setc}~${c.cn}~${q}`);
+  return encodeURIComponent(JSON.stringify({n:DECKS.cur,f:d.fmt,k:d.coco,c:parts}));
+}
+function shareLink(){
+  const url=location.origin+location.pathname+"#d="+encodeDeck();
+  navigator.clipboard.writeText(url).then(()=>toast("Share link copied"),()=>prompt("Copy this link:",url));
+}
+function importFromHash(){
+  const m=location.hash.match(/#d=(.+)/); if(!m)return false;
+  try{
+    const o=JSON.parse(decodeURIComponent(m[1]));
+    const cards={}; let miss=0;
+    (o.c||[]).forEach(p=>{
+      const [sc,cn,q]=p.split("~");
+      const c=CARDS.find(x=>x.setc===sc&&x.cn===cn);
+      if(c)cards[c.full]=(cards[c.full]||0)+(+q||1); else miss++;
+    });
+    let name=(o.n||"Shared")+" (shared)"; let i=2;
+    while(DECKS.list[name]) name=(o.n||"Shared")+" (shared "+(i++)+")";
+    DECKS.list[name]={fmt:o.f||"core",coco:o.k??null,cards};
+    DECKS.cur=name; saveDecks();
+    history.replaceState(null,"",location.pathname);
+    toast("Imported \""+name+"\""+(miss?" · "+miss+" not found":""));
+    return true;
+  }catch(e){ toast("Could not read that deck link"); return false; }
+}
+function importText(){
+  const raw=prompt("Paste a deck list (one card per line, e.g. \"4 Elsa - Snow Queen\"):");
+  if(!raw)return;
+  const cards={}; const miss=[];
+  raw.split(/\r?\n/).forEach(line=>{
+    const t=line.trim(); if(!t||t.startsWith("[")||t.startsWith("//"))return;
+    const m=t.match(/^(\d+)\s*[xX]?\s+(.*)$/); if(!m)return;
+    const q=+m[1]; const nm=m[2].replace(/\s*[–—]\s*/g," - ").trim();
+    const c=CARDS.find(x=>x.full.toLowerCase()===nm.toLowerCase())||
+            CARDS.find(x=>x.full.toLowerCase().startsWith(nm.toLowerCase()));
+    if(c)cards[c.full]=(cards[c.full]||0)+q; else miss.push(nm);
   });
-});
-document.getElementById("refreshBtn").addEventListener("click", async function(){
-  this.disabled = true; await fetchAll(); buildDynamicLists(); renderResults(); this.disabled = false;
-});
-document.getElementById("leaderSel").addEventListener("change", e=>setLeader(e.target.value));
-document.getElementById("clearDeckBtn").addEventListener("click", ()=>{
-  deck = {leader:deck.leader, cards:{}}; saveJSON(DECK_KEY,deck); renderDeck(); renderResults();
-});
-document.getElementById("copyDeckBtn").addEventListener("click", function(){
-  navigator.clipboard.writeText(deckAsText()).then(()=>{
-    const o=this.textContent; this.textContent="Copied!"; setTimeout(()=>this.textContent=o,1200);
-  });
-});
-document.getElementById("downloadDeckBtn").addEventListener("click", ()=>{
-  const b = new Blob([deckAsText()],{type:"text/plain"});
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(b); a.download = "flounder-deck.txt"; a.click();
-});
+  if(!Object.keys(cards).length){toast("Nothing matched");return}
+  let name="Imported"; let i=2; while(DECKS.list[name]) name="Imported "+(i++);
+  DECKS.list[name]={fmt:deck().fmt,coco:null,cards}; DECKS.cur=name; saveDecks(); render();
+  toast("Imported "+Object.keys(cards).length+" cards"+(miss.length?" · "+miss.length+" unmatched":""));
+}
 
-/* decorative bubbles */
-(function bubbles(){
-  const wrap = document.getElementById("bubbles"); if(!wrap) return;
-  for(let i=0;i<14;i++){
-    const b = document.createElement("i");
-    const size = 6 + Math.random()*22;
-    b.style.width = b.style.height = size+"px";
-    b.style.left = (Math.random()*100)+"%";
-    b.style.animationDuration = (14+Math.random()*16)+"s";
-    b.style.animationDelay = (-Math.random()*22)+"s";
-    b.style.setProperty("--dx",(Math.random()*70-35)+"px");
-    wrap.appendChild(b);
-  }
+/* ===================== flounder button ===================== */
+function rollLabel(){ $("fbtnLbl").textContent = Math.random()<1/12 ? "Search for the best card" : "Flounder"; }
+$("fbtn").onclick=()=>{
+  S.flounder=!S.flounder;
+  $("fbtn").classList.toggle("on",S.flounder);
+  if(S.flounder){ S.q=""; $("q").value=""; S.ab.clear(); S.ink.clear(); S.dual=false;
+    S.type.clear(); S.rar.clear(); S.kw.clear(); S.cls.clear(); S.set="";
+    S.inkwell="any"; S.cost=[null,null]; S.st=[null,null]; S.wi=[null,null]; S.lo=[null,null]; }
+  else rollLabel();
+  S.limit=150; render();
+};
+
+/* ===================== wiring ===================== */
+function clearAll(){
+  S.q=""; $("q").value=""; S.ab.clear(); S.ink.clear(); S.dual=false; S.type.clear();
+  S.rar.clear(); S.kw.clear(); S.cls.clear(); S.set=""; S.inkwell="any";
+  S.cost=[null,null]; S.st=[null,null]; S.wi=[null,null]; S.lo=[null,null];
+  S.flounder=false; $("fbtn").classList.remove("on"); S.limit=150; render();
+}
+$("clearAll").onclick=clearAll;
+$("toggleAdv").onclick=()=>{const h=$("advHelp");h.style.display=h.style.display==="none"?"block":"none"};
+$("btnShare").onclick=shareLink;
+$("btnImport").onclick=importText;
+let qT; $("q").oninput=e=>{S.q=e.target.value;S.limit=150;clearTimeout(qT);qT=setTimeout(render,140)};
+$("sfield").onclick=e=>{if(e.target.id!=="q"&&!e.target.classList.contains("x"))$("q").focus()};
+$("sort").onchange=e=>{S.sort=e.target.value;renderGrid()};
+$("fmt").onchange=e=>{ const d=deck(); d.fmt=e.target.value; saveDecks();
+  const cap=FMT[d.fmt].inkCap;
+  while(S.ink.size>cap){ S.ink.delete([...S.ink][S.ink.size-1]); }
+  S.limit=150; render(); };
+$("mtCards").onclick=()=>{document.body.classList.remove("m-deck");$("mtCards").classList.add("on");$("mtDeck").classList.remove("on")};
+$("mtDeck").onclick=()=>{document.body.classList.add("m-deck");$("mtDeck").classList.add("on");$("mtCards").classList.remove("on")};
+
+function render(){ renderPills(); renderChips(); renderSide(); renderGrid(); renderDeck(); }
+
+/* ===================== init ===================== */
+(async function(){
+  rollLabel();
+  $("fmt").value=deck().fmt;
+  await load();
+  if(location.hash.startsWith("#d=")) importFromHash();
+  $("fmt").value=deck().fmt;
+  render();
 })();
-
-/* ============================== INIT ============================== */
-(async function init(){
-  buildFilterUI();
-  renderLeaders();
-  updateSynergyHint();
-  await loadData();
-  buildDynamicLists();
-  renderDeck();
-  renderResults();
-})();
-
 })();
 </script>
 </body>
